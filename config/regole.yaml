@@ -261,53 +261,107 @@ proposte:
       - "Copia il testo pronto e mandalo al team analytics"
     verifica: {dopo_giorni: 7, cosa: "Il controllo torna verde"}
 
-# Mappa degli strumenti di scrittura degli MCP ufficiali → azione.
-# Letta dagli hook PreToolUse (fase 08). Uno strumento di scrittura NON elencato qui è bloccato.
-# Gli strumenti di sola lettura non passano dai controlli.
-# Nomi Meta rilevati dal connettore il 2026-11-22; Google da completare in fase 00b.
+# ---------------------------------------------------------------------------------------------
+# MODALITÀ: lettura e scrittura non stanno mai nella stessa sessione (decisione 2026-11-23).
+# ---------------------------------------------------------------------------------------------
+modalita:
+  lettura:
+    cosa: >-
+      Fotografia, selezione, diagnosi con gli MCP, proposte, chat dell'advertiser, MCP del
+      Copilota, estrazione notturna. Produce solo voci del registro "da decidere".
+    strumenti: solo quelli in strumenti_mcp.<piattaforma>.lettura
+    hook: hooks/blocca_scritture.py   # sempre attivo, anche dopo la fase 08
+    accesso_piattaforma: "utente con ruolo sola lettura (Google Ads) / analista (Meta)"
+  applicazione:
+    cosa: >-
+      Applica una voce del registro già approvata. Niente diagnosi né domande libere.
+    ingresso: "/applica <entry_id>, con impostazioni proprie (fase 08)"
+    richiede: voce_approvata          # stato "approvata" e decisa da chi ha il livello giusto
+    strumenti: >-
+      solo gli strumenti di scrittura mappati all'azione della voce, più le letture minime
+      per prendere il valore attuale (prima / dopo)
+    corrispondenza: [account, oggetto, azione, valore]   # la chiamata deve coincidere con la voce
+    hook: hooks/guardrail.py (PreToolUse) + hooks/log.py (PostToolUse)
+    accesso_piattaforma: "utente diverso, con permesso di modifica, usato solo qui"
+
+# Classificazione degli strumenti degli MCP ufficiali. Fonte unica: gli hook leggono da qui.
+#   lettura: espressioni regolari (nome completo dello strumento) ammesse in modalità lettura.
+#   scrittura: strumento → azione di `azioni`; usata solo in modalità applicazione.
+# Uno strumento che non è in `lettura` è bloccato in modalità lettura; uno strumento di
+# scrittura non mappato è bloccato anche in applicazione (fail closed, anche per i nuovi).
+# Nomi Meta rilevati dal connettore il 2026-11-22; Google da completare quando il connettore
+# avrà gli strumenti di scrittura.
 strumenti_mcp:
+  # Server con strumenti di sola lettura che non sono piattaforme pubblicitarie: non toccati.
+  server_esclusi: ["ccd_*"]
+  # Su MCP non riconosciuti (id opachi) si blocca ogni strumento con un verbo di scrittura.
+  verbi_scrittura: [create, update, delete, remove, mutate, activate, pause, duplicate, upload,
+                    apply]
   meta:
-    ads_update_entity:            # azione decisa in base ai campi modificati
-      campi:
-        status: pausa_riattivazione
-        daily_budget: budget_giornaliero
-        lifetime_budget: budget_giornaliero
-        bid_amount: target_offerta
-        bid_strategy: strategia_obiettivo_valore
-        roas_average_floor: target_offerta
-        optimization_goal: strategia_obiettivo_valore
-        targeting: esclusioni_pubblico_posizionamenti
-      altri_campi: serve_senior
-    ads_activate_entity: pausa_riattivazione
-    ads_create_ad: aggiunta_creativita_asset
-    ads_create_creative: aggiunta_creativita_asset
-    ads_creative_upload_media: aggiunta_creativita_asset
-    ads_create_upload_url: aggiunta_creativita_asset
-    ads_finalize_upload: aggiunta_creativita_asset
-    ads_creative_create_image_variations: aggiunta_creativita_asset
-    ads_creative_update: miglioramenti_advantage_creative
-    ads_creative_update_image_elements: aggiunta_creativita_asset
-    ads_create_campaign: struttura_campagne
-    ads_create_ad_set: struttura_campagne
-    ads_duplicate_entity: struttura_campagne
-    ads_experiment_abtest_create_test: esperimenti_test
-    ads_experiment_abtest_update_test: esperimenti_test
-    ads_experiment_lift_create_test: esperimenti_test
-    ads_create_custom_audience: conversioni_capi_offline_customer_match
-    ads_update_custom_audience: conversioni_capi_offline_customer_match
-    ads_delete_custom_audience: eliminazione
-    ads_creative_delete: eliminazione
-    ads_boost_ig_post: struttura_campagne
-    ads_dataset_create: conversioni_capi_offline_customer_match
-    ads_dataset_update_automatic_matching: conversioni_capi_offline_customer_match
-    ads_pixel_event_create: conversioni_capi_offline_customer_match
-    ads_pixel_event_update: conversioni_capi_offline_customer_match
-    ads_pixel_event_delete: eliminazione
-    ads_pixel_parameter_create: conversioni_capi_offline_customer_match
-    ads_pixel_parameter_update: conversioni_capi_offline_customer_match
-    ads_pixel_parameter_delete: eliminazione
-    ads_catalog_*: vietato        # cataloghi e feed: fuori perimetro
-    ads_permission_*: fatturazione_accessi_impostazioni_account
+    riconosci: ["ads_.*", "offer_report"]   # come si riconosce uno strumento del connettore Meta
+    lettura:
+      - "ads_get_.*"
+      - "ads_account_get_activity_logs"
+      - "ads_insights_.*"
+      - "ads_library_search"
+      - "ads_permission_list_.*"
+      - "ads_catalog_get_.*"
+      - "ads_catalog_list_.*"
+      - "ads_catalog_event_source_get.*"
+      - "ads_experiment_list_tests"
+      - "ads_experiment_check_eligibility"
+      - "ads_experiment_(abtest|lift)_get_test"
+      - "ads_pixel_(event|parameter)_read"
+      - "offer_report"
+    scrittura:
+      ads_update_entity:            # azione decisa in base ai campi modificati
+        campi:
+          status: pausa_riattivazione
+          daily_budget: budget_giornaliero
+          lifetime_budget: budget_giornaliero
+          bid_amount: target_offerta
+          bid_strategy: strategia_obiettivo_valore
+          roas_average_floor: target_offerta
+          optimization_goal: strategia_obiettivo_valore
+          targeting: esclusioni_pubblico_posizionamenti
+        altri_campi: serve_senior
+      ads_activate_entity: pausa_riattivazione
+      ads_create_ad: aggiunta_creativita_asset
+      ads_create_creative: aggiunta_creativita_asset
+      ads_creative_upload_media: aggiunta_creativita_asset
+      ads_create_upload_url: aggiunta_creativita_asset
+      ads_finalize_upload: aggiunta_creativita_asset
+      ads_creative_create_image_variations: aggiunta_creativita_asset
+      ads_creative_update: miglioramenti_advantage_creative
+      ads_creative_update_image_elements: aggiunta_creativita_asset
+      ads_create_campaign: struttura_campagne
+      ads_create_ad_set: struttura_campagne
+      ads_duplicate_entity: struttura_campagne
+      ads_experiment_abtest_create_test: esperimenti_test
+      ads_experiment_abtest_update_test: esperimenti_test
+      ads_experiment_lift_create_test: esperimenti_test
+      ads_create_custom_audience: conversioni_capi_offline_customer_match
+      ads_update_custom_audience: conversioni_capi_offline_customer_match
+      ads_delete_custom_audience: eliminazione
+      ads_creative_delete: eliminazione
+      ads_boost_ig_post: struttura_campagne
+      ads_dataset_create: conversioni_capi_offline_customer_match
+      ads_dataset_update_automatic_matching: conversioni_capi_offline_customer_match
+      ads_pixel_event_create: conversioni_capi_offline_customer_match
+      ads_pixel_event_update: conversioni_capi_offline_customer_match
+      ads_pixel_event_delete: eliminazione
+      ads_pixel_parameter_create: conversioni_capi_offline_customer_match
+      ads_pixel_parameter_update: conversioni_capi_offline_customer_match
+      ads_pixel_parameter_delete: eliminazione
+      ads_catalog_*: vietato        # cataloghi e feed: fuori perimetro
+      ads_permission_*: fatturazione_accessi_impostazioni_account
   google:
-    # Da compilare dopo la verifica degli strumenti di scrittura del connettore Google Ads.
-    # Fino ad allora: nessuno strumento di scrittura Google è consentito.
+    riconosci: ["customers_list_accessible_customers", "metadata_get_resource_metadata",
+                "search_search"]   # da estendere con gli strumenti di scrittura
+    lettura:
+      - "customers_list_accessible_customers"
+      - "metadata_get_resource_metadata"
+      - "search_search"
+    scrittura: {}
+    # Da compilare quando il connettore Google Ads avrà strumenti di scrittura.
+    # Fino ad allora nessuno strumento di scrittura Google è consentito.

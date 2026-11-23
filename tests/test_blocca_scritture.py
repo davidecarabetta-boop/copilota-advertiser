@@ -48,3 +48,41 @@ def test_app_tools_untouched():
 def test_non_mcp_untouched():
     assert not blocca.is_blocked("Bash")
     assert not blocca.is_blocked("Read")
+
+
+def test_every_mapped_write_tool_blocked_in_read_mode():
+    """Ogni strumento di scrittura mappato in regole.yaml è bloccato in modalità lettura."""
+    import yaml
+
+    cfg = yaml.safe_load(blocca.REGOLE.read_text(encoding="utf-8"))["strumenti_mcp"]
+    tools = [t for t in cfg["meta"]["scrittura"] if "*" not in t]
+    assert tools
+    for t in tools:
+        assert blocca.is_blocked(META + t), t
+
+
+def _run_main(monkeypatch, capsys, tool, regole):
+    import io
+    import json
+
+    monkeypatch.setattr(blocca, "REGOLE", regole)
+    monkeypatch.setattr(blocca.load, "__defaults__", (regole,))
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({"tool_name": tool})))
+    return blocca.main(), capsys.readouterr().err
+
+
+def test_main_blocks_write_with_reason(monkeypatch, capsys):
+    code, err = _run_main(monkeypatch, capsys, META + "ads_update_entity", blocca.REGOLE)
+    assert code == 2 and "modalità lettura" in err
+    code, _ = _run_main(monkeypatch, capsys, META + "ads_get_ad_entities", blocca.REGOLE)
+    assert code == 0
+
+
+def test_main_fails_closed_without_rules(monkeypatch, capsys, tmp_path):
+    missing = tmp_path / "regole.yaml"
+    code, err = _run_main(monkeypatch, capsys, META + "ads_get_ad_entities", missing)
+    assert code == 2 and "regole.yaml" in err
+    code, _ = _run_main(monkeypatch, capsys, "mcp__ccd_sidebar__list_groups", missing)
+    assert code == 0
+    code, _ = _run_main(monkeypatch, capsys, "Bash", missing)
+    assert code == 0

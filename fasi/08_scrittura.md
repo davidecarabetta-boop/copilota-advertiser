@@ -5,16 +5,35 @@ Permettere agli advertiser di eseguire dalla chat le modifiche consentite usando
 
 ## Prerequisiti
 - Fasi 05 e 07 stabili da almeno 1 mese.
-- Elenco completo in `regole.yaml → strumenti_mcp` di tutti gli strumenti di scrittura dei due MCP, con l'azione a cui corrispondono.
+- In `regole.yaml → strumenti_mcp` ogni strumento dei due MCP è classificato: `lettura`, oppure `scrittura` con l'azione a cui corrisponde.
 - Possibilità di distribuire **impostazioni gestite** (managed settings) di Claude Code ai PC degli advertiser.
+
+## Due modalità separate: lettura e applicazione
+Lettura e scrittura **non stanno mai nella stessa sessione** (`regole.yaml → modalita`).
+
+| | Modalità lettura | Modalità applicazione |
+|---|---|---|
+| A cosa serve | Fotografia, selezione, diagnosi, proposte, chat dell'advertiser, MCP del Copilota | Applicare una voce del registro già approvata |
+| Come si entra | Sempre, è la modalità normale | Solo con `/applica <entry_id>`, impostazioni proprie |
+| Strumenti MCP | Solo quelli in `strumenti_mcp.<piattaforma>.lettura` | Solo le scritture mappate all'azione della voce, più le letture per il valore attuale |
+| Hook | `hooks/blocca_scritture.py`, **sempre attivo** anche dopo questa fase | `hooks/guardrail.py` + `hooks/log.py` |
+| Cosa produce | Voci del registro "da decidere" | Voce "applicata", con valore prima e dopo |
+| Accesso alla piattaforma | Utente con ruolo **sola lettura** (Google Ads) / analista (Meta) | Utente diverso, con permesso di modifica, usato solo qui |
+
+Tre difese, una sopra l'altra:
+1. **Accessi**: chi legge non ha il permesso di modificare sulla piattaforma, quindi anche un hook rotto non può scrivere. Da verificare se il connettore accetta due collegamenti con account diversi; se no, restano le difese 2 e 3.
+2. **Ingresso unico**: alla scrittura si arriva solo da `/applica`, che accetta l'id di una voce approvata e nient'altro (niente valori liberi). Dalla chat di analisi non si scrive mai.
+3. **Hook**: in lettura blocca tutto ciò che non è classificato come lettura (fail closed, anche se `regole.yaml` non si legge); in applicazione controlla che la chiamata coincida con la voce (account, oggetto, azione, valore) e applica le regole qui sotto.
 
 ## Perimetro di sicurezza
 - Gli hook funzionano **solo in Claude Code**. Per gli advertiser i connettori Google Ads e Meta Ads in scrittura non vanno abilitati su claude.ai web o desktop chat, dove gli hook non esistono.
 - Le impostazioni gestite contengono: gli hook, le regole `deny` sugli strumenti vietati e il divieto di disattivare gli hook.
-- Ogni strumento di scrittura **non mappato** in `strumenti_mcp` è bloccato per default (nuovi strumenti aggiunti dalle piattaforme compresi).
+- Ogni strumento **non classificato** in `strumenti_mcp` è bloccato in entrambe le modalità (nuovi strumenti aggiunti dalle piattaforme compresi).
+- Gli hook leggono `regole.yaml`: il Python che li esegue deve avere PyYAML.
 
-## Hook `PreToolUse` (`hooks/guardrail.py`)
+## Hook `PreToolUse` della modalità applicazione (`hooks/guardrail.py`)
 Riceve nome e argomenti dello strumento MCP e risponde consenti / blocca con un motivo in italiano che Claude mostra all'advertiser. Controlli, leggendo `regole.yaml` e `soglie.yaml`:
+0. esiste una voce **approvata** del registro (`change_log`) e la chiamata coincide con la voce: account, oggetto, azione, valore;
 1. strumento mappato a un'azione e azione non `vietato`;
 2. ruolo dell'utente (advertiser / senior) rispetto al livello dell'azione;
 3. Segnali dell'account non rossi (letti dal Copilota);
