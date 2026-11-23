@@ -63,7 +63,7 @@ def test_diagnosis_follows_campaign_type():
     r = select(source(), ACC, TH, {})
     below = diagnose(source(), r["below"][0], TH, None, [])
     texts = {f.text: f for f in below}
-    assert texts["CPA della finestra assestata contro il target"].state == BAD
+    assert texts["Rendimento della finestra assestata contro il target (CPA o ROAS)"].state == BAD
     assert any(f.state == CHAT and "canale" in f.ask for f in below)  # PMax: canali
     scale = diagnose(source(), r["scale"][0], TH, None, [])
     assert next(f for f in scale if f.text.startswith("Quota di impressioni persa per budget")

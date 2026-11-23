@@ -7,7 +7,7 @@
 # Stato: BOZZA da validare con lo specialist (2026-11-23).
 
 comuni:   # valgono per tutti i tipi
-  - {id: target_vs_cpa, base: true, fonte: auto, testo: "CPA della finestra assestata contro il target"}
+  - {id: target_vs_cpa, base: true, fonte: auto, testo: "Rendimento della finestra assestata contro il target (CPA o ROAS)"}
   - {id: stato_strategia, base: true, fonte: auto, testo: "Stato della strategia di offerta (apprendimento, limitata dal budget…)"}
   - {id: modifiche_recenti, base: true, fonte: auto, testo: "Modifiche nelle ultime 2 settimane che spiegano l'andamento"}
   - {id: qualita_crm, base: true, fonte: auto, testo: "Qualità dei lead dal CRM: costo per lead qualificato e per contratto"}

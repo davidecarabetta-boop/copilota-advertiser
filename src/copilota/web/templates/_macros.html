@@ -64,12 +64,21 @@
   <p class="metrics-title">Numeri di partenza{% if names | length == e.baseline_rows | length %} · {{ names[loop.index0] }}{% endif %} · dal {{ b.date_from }} al {{ b.date_to }}</p>
   <div class="metrics">
     <div><span>Spesa</span><b>{{ eur(b.spend) }}</b></div>
+    {% if b.roas is defined %}
+    <div><span>Valore{{ ' (margine)' if b.value_basis == 'profitto' else ' (fatturato)' if b.value_basis == 'fatturato' else '' }}</span><b>{{ eur(b.conversions_value) }}</b></div>
+    <div><span>ROAS</span><b>{{ ('%.2f' % b.roas).replace('.', ',') if b.roas else '—' }}</b></div>
+    <div><span>Target ROAS</span><b>{{ ('%.2f' % b.target_roas).replace('.', ',') if b.target_roas else '—' }}</b></div>
+    <div><span>Persa per ranking</span><b>{{ '%.0f%%' % b.lost_is_rank_pct if b.lost_is_rank_pct is not none else '—' }}</b></div>
+    <div><span>Persa per budget</span><b>{{ '%.0f%%' % b.lost_is_budget_pct if b.lost_is_budget_pct is not none else '—' }}</b></div>
+  </div>
+  {% else %}
     <div><span>Conversioni</span><b>{{ '{:,.0f}'.format(b.conversions).replace(',', '.') }}</b></div>
     <div><span>Costo per conversione</span><b>{{ ('%.2f €' % b.cpa).replace('.', ',') if b.cpa else '—' }}</b></div>
     <div><span>Target</span><b>{{ eur(b.target_cpa) }}</b></div>
     <div><span>Budget giornaliero</span><b>{{ eur(b.budget_daily) }}</b></div>
     <div><span>Persa per ranking</span><b>{{ '%.0f%%' % b.lost_is_rank_pct if b.lost_is_rank_pct is not none else '—' }}</b></div>
   </div>
+  {% endif %}
   {% endfor %}
   <div class="sec"><h3>Perché</h3><p>{{ e.why }}</p></div>
   {% if e.expected %}<div class="sec"><h3>Cosa ci aspettiamo</h3><p>{{ e.expected }}</p></div>{% endif %}

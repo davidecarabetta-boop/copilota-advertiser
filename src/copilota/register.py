@@ -36,6 +36,11 @@ def baseline_from_snapshot(snap: Row) -> str:
             "lost_is_budget_pct", "lost_is_rank_pct", "target_cpa"]
     b = {k: (snap[k].isoformat() if isinstance(snap[k], date) else snap[k]) for k in keys}
     b["cpa"] = round(snap["spend"] / snap["conversions"], 2) if snap["conversions"] else None
+    if snap.get("target_roas"):  # e-commerce: si confronta il valore, non il costo per conversione
+        b.update(conversions_value=snap["conversions_value"], target_roas=snap["target_roas"],
+                 value_basis=snap.get("value_basis", ""),
+                 roas=round(snap["conversions_value"] / snap["spend"], 2) if snap["spend"]
+                 else None)
     return json.dumps(b, ensure_ascii=False)
 
 

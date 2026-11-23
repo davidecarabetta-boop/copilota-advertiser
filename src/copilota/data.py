@@ -74,6 +74,18 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "date": date.fromisoformat, "client": str, "source": str, "utm_campaign": str,
         "leads": int, "qualified_leads": int, "contracts": int,
     },
+    # E-commerce: vendite GA4 (ultimo clic non diretto) per campagna Google nella finestra
+    # assestata e per giorno. Sono il riscontro esterno delle conversioni della piattaforma,
+    # come il CRM per i lead. Solo conteggi e fatturato, nessun dato personale.
+    "ga4_campaign_sales": {
+        "account_id": str, "campaign_id": str, "campaign_name": str,
+        "date_from": date.fromisoformat, "date_to": date.fromisoformat,
+        "sessions": int, "transactions": int, "revenue": float,
+    },
+    "ga4_daily": {
+        "date": date.fromisoformat, "client": str, "source": str, "sessions": int,
+        "transactions": int, "revenue": float,
+    },
     # Fotografia per campagna (docs/pipeline.md): oggi costruita dal Copilota, domani da Ads
     # Guardian. Finestra assestata: si escludono gli ultimi 7 giorni.
     "campaign_snapshot": {
@@ -85,6 +97,8 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "budget_daily": _opt(float), "budget_planned_month": _opt(float),
         "pacing_pct": _opt(float), "lost_is_budget_pct": _opt(float),
         "lost_is_rank_pct": _opt(float), "frequency": _opt(float),
+        # e-commerce: su cosa è calcolato il valore delle conversioni (profitto | fatturato)
+        "value_basis": str,
     },
     # Registro delle proposte (passo 4-5 della pipeline): dalla proposta alla verifica.
     # stato: proposta | approvata | scartata | applicata | verificata
@@ -129,6 +143,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
 # Colonne aggiunte dopo: se il CSV non le ha ancora, si leggono vuote.
 OPTIONAL_COLUMNS: dict[str, set[str]] = {
     "change_log": {"pipeline", "step", "depends", "executor", "start"},
+    "campaign_snapshot": {"value_basis"},
 }
 
 Row = dict[str, Any]

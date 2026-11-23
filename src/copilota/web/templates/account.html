@@ -31,7 +31,12 @@
     <div class="tile static"><span>Spesa 30 giorni</span><b>{{ eur(kpi.spend) }}</b></div>
     <div class="tile static"><span>{{ 'Conversioni' if account.platform == 'google' else 'Lead' }} 30 giorni</span><b>{{ '{:,.0f}'.format(kpi.leads).replace(',', '.') }}</b></div>
     <div class="tile static"><span>Costo per {{ 'conversione' if account.platform == 'google' else 'lead' }}</span><b>{{ eur(kpi.cpl) if kpi.cpl else '—' }}</b></div>
+    {% if kpi.ecommerce %}
+    <div class="tile static"><span>Valore delle conversioni</span><b>{{ eur(kpi.value) }}</b><span class="subtle">ROAS {{ '%.2f' % kpi.roas if kpi.roas else '—' }}: margine nelle PMax a profitto, fatturato nelle altre</span></div>
+    <div class="tile static"><span>Vendite GA4 da Google</span>{% if kpi.ga4_roas %}<b>{{ eur(kpi.ga4_revenue) }}</b><span class="subtle">{{ '{:,.0f}'.format(kpi.ga4_orders).replace(',', '.') }} ordini · ROAS sul fatturato {{ '%.2f' % kpi.ga4_roas }} · ultimo clic</span>{% else %}<b>?</b><span class="subtle">export GA4 mancante</span>{% endif %}</div>
+    {% else %}
     <div class="tile static"><span>Lead diventati contratti</span>{% if kpi.quality %}<b>{{ '%.1f%%' % kpi.quality.contracts_pct }}</b><span class="subtle">lead dal {{ kpi.quality['from'].strftime('%d/%m') }} al {{ kpi.quality['to'].strftime('%d/%m') }}, dal CRM</span>{% else %}<b>?</b><a class="subtle" href="/c/{{ slug }}/crm">carica l'export CRM</a>{% endif %}</div>
+    {% endif %}
   </div>
   {% endif %}
 
@@ -46,6 +51,7 @@
     </details>
   {% endmacro %}
 
+  {% macro basis_label(c) %}{{ {'profitto': ' sul margine', 'fatturato': ' sul fatturato'}.get(c.value_basis or '', '') }}{% endmacro %}
   {% if selection.available %}
   <h2 class="section-title">Rispetto al target</h2>
   <p class="muted">Dal {{ selection.period[0].strftime('%d/%m') }} al {{ selection.period[1].strftime('%d/%m') }}. Gli ultimi 7 giorni sono esclusi: le conversioni non sono ancora complete.</p>
@@ -54,7 +60,11 @@
     {% for c in selection.below %}
     <div class="card" style="border:0;border-top:1px solid var(--line);border-radius:0">
       <div style="display:flex;gap:12px;align-items:baseline"><span class="sev critico"></span><b>{{ c.campaign_name }}</b></div>
+      {% if c.metric == 'roas' %}
+      <p>ROAS{{ basis_label(c) }} <b>{{ '%.2f' % c.roas }}</b> contro un target di <b>{{ '%.2f' % c.target }}</b> ({{ c.target_origin }}): {{ '%+.0f' % c.deviation_pct }}%. Spesa {{ eur(c.spend) }}, valore {{ eur(c.conversions_value) }}: per quel valore, stando in target, sarebbero bastati {{ eur(c.spend - c.impact) }}. <span class="subtle">{{ c.campaign_type | replace('_',' ') | lower }}</span></p>
+      {% else %}
       <p>Costo per conversione <b>{{ eur(c.cpa) }}</b> contro un target di <b>{{ eur(c.target) }}</b> ({{ c.target_origin }}): {{ '%+.0f' % c.deviation_pct }}%. Rispetto al target ha speso {{ eur(c.impact) }} in più. <span class="subtle">{{ c.line }} · {{ c.funnel }} · {{ c.campaign_type | replace('_',' ') | lower }}</span></p>
+      {% endif %}
       {{ diag(c, 'b' ~ loop.index) }}
     </div>
     {% else %}<p class="empty">Nessuna campagna sotto target.</p>{% endfor %}
@@ -62,7 +72,11 @@
     {% for c in selection.scale %}
     <div class="card" style="border:0;border-top:1px solid var(--line);border-radius:0">
       <div style="display:flex;gap:12px;align-items:baseline"><span class="sev attenzione"></span><b>{{ c.campaign_name }}</b></div>
+      {% if c.metric == 'roas' %}
+      <p>ROAS{{ basis_label(c) }} {{ '%.2f' % c.roas }} contro un target di {{ '%.2f' % c.target }}, ma perde il {{ '%.0f' % (c.lost_is_budget_pct or 0) }}% delle impressioni per budget. Con +{{ c.budget_step_pct }}% di budget: circa +{{ eur(c.extra_value) }} di valore al mese per {{ eur(c.extra_spend) }} in più. <span class="subtle">Il budget lo decide lo specialist.</span></p>
+      {% else %}
       <p>Costo per conversione {{ eur(c.cpa) }} contro un target di {{ eur(c.target) }}, ma perde il {{ '%.0f' % (c.lost_is_budget_pct or 0) }}% delle impressioni per budget. Con +{{ c.budget_step_pct }}% di budget: circa +{{ '%.0f' % c.extra_conv }} conversioni al mese per {{ eur(c.extra_spend) }} in più. <span class="subtle">Il budget lo decide lo specialist.</span></p>
+      {% endif %}
       {{ diag(c, 's' ~ loop.index) }}
     </div>
     {% else %}<p class="empty">Nessuna campagna in target è frenata dal budget.</p>{% endfor %}

@@ -16,6 +16,7 @@ def _is_conversion(c: Row) -> bool:
 
 
 def _target(c: Row, kpis: dict) -> tuple[float | None, str]:
+    """Target di CPA (lead) dalla fotografia o dai KPI dello specialist."""
     if c["target_cpa"]:
         return c["target_cpa"], c["target_source"] or "piattaforma"
     k = kpis.get((c["platform"], line_of(c["campaign_name"])))
@@ -36,18 +37,32 @@ def select(source: DataSource, account: Row, th: dict, kpis: dict) -> dict:
         if not _is_conversion(c) or c["spend"] < s["spesa_min"]:
             continue
         cpa = c["spend"] / c["conversions"] if c["conversions"] else None
-        target, origin = _target(c, kpis)
-        row = {**c, "cpa": cpa, "target": target, "target_origin": origin,
+        roas = c["conversions_value"] / c["spend"] if c["spend"] else None
+        tol = s["tolleranza_target_pct"] / 100
+        row = {**c, "cpa": cpa, "roas": roas,
                "line": line_of(c["campaign_name"]), "funnel": funnel_of(c["campaign_name"])}
-        if target is None:
-            no_target.append(row)
-            continue
-        if cpa is None or cpa > target * (1 + s["tolleranza_target_pct"] / 100):
-            # impatto: euro spesi oltre quanto sarebbe costato stare in target
-            row["impact"] = c["spend"] - target * c["conversions"]
-            row["deviation_pct"] = (cpa / target - 1) * 100 if cpa else None
-            below.append(row)
-            continue
+        if c["target_roas"]:
+            # e-commerce: valore delle conversioni (fatturato o margine) per euro speso
+            target, origin = c["target_roas"], c["target_source"] or "piattaforma"
+            row.update(metric="roas", target=target, target_origin=origin)
+            if roas < target * (1 - tol):
+                # impatto: euro spesi oltre quanto serviva per quel valore stando in target
+                row["impact"] = c["spend"] - c["conversions_value"] / target
+                row["deviation_pct"] = (roas / target - 1) * 100
+                below.append(row)
+                continue
+        else:
+            target, origin = _target(c, kpis)
+            row.update(metric="cpa", target=target, target_origin=origin)
+            if target is None:
+                no_target.append(row)
+                continue
+            if cpa is None or cpa > target * (1 + tol):
+                # impatto: euro spesi oltre quanto sarebbe costato stare in target
+                row["impact"] = c["spend"] - target * c["conversions"]
+                row["deviation_pct"] = (cpa / target - 1) * 100 if cpa else None
+                below.append(row)
+                continue
         lost = c["lost_is_budget_pct"] or 0
         if lost >= s["quota_persa_budget_min_pct"] or c["bid_status"] == "LIMITED_BY_BUDGET":
             # effetto atteso di un passo di budget consentito dalle regole (+20%): se la
@@ -56,6 +71,7 @@ def select(source: DataSource, account: Row, th: dict, kpis: dict) -> dict:
             row["budget_step_pct"] = s["passo_budget_pct"]
             row["extra_conv"] = c["conversions"] * step
             row["extra_spend"] = c["spend"] * step
+            row["extra_value"] = c["conversions_value"] * step
             scale.append(row)
         else:
             ok.append(row)

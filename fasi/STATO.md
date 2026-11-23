@@ -50,6 +50,8 @@
 - 2026-11-22: i controlli di volume e conversioni mancanti guardano solo le campagne a conversione; aggiunto il controllo "conversioni crollate" (ultimi 7 giorni vs prima).
 - 2026-11-22: in attesa delle credenziali si sviluppa su dati di test scritti a mano (`data/sample/`, account finto DEMO). Il codice legge solo tramite `DataSource`, quindi il passaggio a BigQuery non tocca la logica. Aggiunte in `soglie.yaml` le soglie rosse di riconciliazione (30%, 2x) e la finestra di 30 giorni.
 
+- 2026-11-23: secondo cliente pilota = Agrieuro (e-commerce, solo Google Ads 9426910070, GA4 257691543). Il Copilota gestisce anche `vendita_con_valore`: target ROAS in selezione e diagnosi, GA4 come riscontro al posto del CRM (`ga4_campaign_sales`, `ga4_daily`), segnale "margine o fatturato" (azione Profit vs SITO), linea = prodotto quando non c'è il naming `paese|funnel|linea` (Search e DSA dello stesso prodotto si accorpano), oltre 5 accorpamenti diventano una sola attività. Import: `scripts/import_agrieuro.py`, query in `skill/riferimenti/ecommerce.md`.
+
 ## Decisioni aperte
 - Scrittura Google Ads in fase 08: connettore ufficiale solo lettura → API diretta con hook propri, o aspettare un MCP che scriva?
 - Blocco scritture portabile: fatto `hooks/blocca_scritture.py` (PreToolUse su `mcp__.*`, in `.claude/settings.json`). Su Meta passa solo una lista di strumenti di lettura (fail closed); su altri MCP blocca i verbi di scrittura. Resta da distribuirlo come impostazione gestita ai PC degli advertiser (con percorso assoluto e Python installato).

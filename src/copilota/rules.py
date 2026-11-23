@@ -48,10 +48,22 @@ def name_parts(name: str) -> list[str]:
     return [p.strip() for p in name.split("|")]
 
 
+# Parti del nome che non dicono cosa si vende: versione, tipo (DSA), lingua
+_NOISE = {"NEW", "DSA", "IT", "ITA", "NUOVA", "NUOVO"}
+
+
 def line_of(name: str) -> str:
-    """Linea di business dal naming <paese>|<funnel>|<LINEA>|...: AUTO_B2C, RENT_NLT…"""
+    """Linea di business dal naming <paese>|<funnel>|<LINEA>|...: AUTO_B2C, RENT_NLT…
+
+    Senza quel naming (es. e-commerce con una campagna per categoria) la linea è il prodotto:
+    «Motoseghe_NEW» e «Motoseghe_NEW_DSA» → MOTOSEGHE, così Search e DSA dello stesso
+    prodotto risultano della stessa linea.
+    """
     parts = name_parts(name)
-    return parts[2].replace(" I ", "_").upper() if len(parts) > 2 else "?"
+    if len(parts) > 2:
+        return parts[2].replace(" I ", "_").upper()
+    words = [w for w in re.split(r"[\s_\-]+", name.upper()) if w and w not in _NOISE]
+    return "_".join(words) or "?"
 
 
 def funnel_of(name: str) -> str:
