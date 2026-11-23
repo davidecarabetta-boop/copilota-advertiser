@@ -115,6 +115,24 @@
 
 {# ---------- Creatività ---------- #}
 {% elif tab == 'creativita' %}
+  {% if assets %}
+  <section class="card">
+    <h3>Annunci e creatività, ultimi 30 giorni</h3>
+    <p class="muted">Le grafiche vere degli annunci, dalla più spesa alla meno spesa. Video organici e cataloghi non hanno un'immagine propria: per i cataloghi le immagini arrivano dalle schede prodotto.</p>
+    <div class="tablewrap"><table class="assets">
+      <thead><tr><th>Creatività</th><th>Annuncio</th><th>Formato</th><th class="num">Spesa</th><th class="num">Lead</th><th class="num">Costo per lead</th></tr></thead>
+      <tbody>{% for a in assets %}<tr>
+        <td>{% if a.image_file %}<a href="/c/{{ slug }}/creativita/img/{{ a.image_file }}" target="_blank" rel="noopener"><img class="thumb" src="/c/{{ slug }}/creativita/img/{{ a.image_file }}" alt="{{ a.title or a.ad_name }}" loading="lazy"></a>
+          {% else %}<span class="thumb empty">{{ a.format }}</span>{% endif %}</td>
+        <td style="text-align:left"><b>{{ a.ad_name }}</b><br><span class="muted">{{ a.title }}</span><br><span class="muted">{{ a.campaign }}</span></td>
+        <td><span class="pill {{ '' if a.active else 'muted' }}">{{ a.format }}{% if not a.active %} · spento{% endif %}</span></td>
+        <td class="num">{{ '%.0f €' % a.spend }}</td>
+        <td class="num">{{ '%.0f' % a.leads }}</td>
+        <td class="num">{{ '%.0f €' % a.cpl if a.cpl is not none else '—' }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endif %}
   {% for mp in maps %}{% set ev = mp.evidence %}
   <section class="card">
     <h3>{{ ev.campagna }}</h3>

@@ -57,6 +57,14 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     "creative_concepts": {
         "ad_id": str, "concept": str, "angle": str, "format": str, "confirmed": _bool,
     },
+    # La creatività vera di ogni annuncio Meta: formato, testo, link e l'immagine (scaricata in
+    # data/<cliente>/creativita/, perché gli indirizzi delle immagini Meta scadono).
+    # Formato: statico | video | carosello | catalogo | post. image_file vuoto = nessuna
+    # immagine disponibile (video organici, cataloghi: le immagini arrivano dal catalogo).
+    "meta_ad_creatives": {
+        "account_id": str, "ad_id": str, "creative_id": str, "format": str, "title": str,
+        "body": str, "link_url": str, "cta": str, "n_images": _opt(int), "image_file": str,
+    },
     # Cronologia delle modifiche (Meta: activity log; Google: change_event). Serve a trovare
     # la causa di un crollo prima di dare la colpa al tracciamento.
     "change_events": {
