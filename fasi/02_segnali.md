@@ -1,14 +1,16 @@
 # Fase 02 – Modulo Segnali (il cancello)
 
 ## Obiettivo
-Per ogni account, un esito `verde / giallo / rosso` con l'elenco dei controlli. Se è rosso, tutti gli altri moduli producono solo l'istruzione "apri ticket".
+Per ogni account, un esito `verde / giallo / rosso` con l'elenco dei controlli. Se è rosso, la prima attività è sempre il ticket e restano ammesse solo le azioni che non cambiano cosa impara l'algoritmo (pause, negative, nuove creatività); obiettivo, strategia, target, budget e struttura sono bloccati e ogni riattivazione passa al senior (`regole.yaml → guardrail.segnali_rossi`).
 
 ## Controlli
 | Gruppo | Controllo | Rosso se | Giallo se |
 |---|---|---|---|
 | Tracking | Enhanced Conversions / CAPI attivi, copertura CAPI | conversione principale assente da 24h | copertura CAPI < soglia |
 | Tracking | Deduplica Pixel/CAPI (event_id) | piattaforma > backend oltre 2x | scarto > soglia |
-| Tracking | Riconciliazione piattaforma vs backend | scarto > 30% | scarto > 10% |
+| Tracking | Riconciliazione piattaforma vs backend (sulla conversione della linea; su Meta per dominio del pixel) | scarto > 30% | scarto > 10% |
+| Tracking | Evento lead per dominio | l'evento usato per ottimizzare conta più siti o paesi | – |
+| Tracking | Tracciabilità verso il CRM (utm coerenti, utm_content, quota spesa abbinata) | – | spesa abbinata sotto soglia, utm incoerenti, nessun utm_content |
 | Tracking | Consent Mode v2 | assente | tasso di consenso in calo oltre soglia |
 | Obiettivo | Conversione usata per ottimizzare | lead gen ottimizzata su invio modulo senza qualità dal CRM | conteggio senza valore in e-commerce |
 | Valore | Fatturato o margine | – | e-commerce con margini molto diversi tra categorie e valore = fatturato |

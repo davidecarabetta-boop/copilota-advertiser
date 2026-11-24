@@ -10,6 +10,21 @@ segnali:
   customer_match_match_rate_min_pct: 30
   offline_upload_max_giorni: 7               # import CRM fermo da più giorni = rosso se gli obiettivi lo usano
   offline_match_rate_min_pct: 50
+  riconciliazione_su: conversione_di_linea   # non sul totale conversioni (doppi conteggi, YouTube, C2B); su Meta per dominio del pixel
+  evento_lead_per_dominio: true              # rosso se un evento lead usato per ottimizzare conta più siti o paesi
+
+# Qualità dei lead dal CRM (prova Rattix 24/11/2026). Il KPI dell'advertiser è il costo per lead avanzato,
+# non il CPL della piattaforma. Collegamento alle campagne via utm; ad set e annunci solo con utm_content.
+qualita_crm:
+  kpi: costo_per_lead_avanzato
+  finestra_matura_giorni: [28, 210]          # lead creati tra 7 mesi e 4 settimane fa: il CRM ha avuto tempo di farli avanzare
+  finestra_recente_giorni: 30                # solo lead e avanzati: i vinti sono ancora pochi
+  lead_crm_min_mese_per_giudicare: 30
+  avanzati_min_mese_per_giudicare: 10
+  vendite_min_per_costo_per_vendita: 10      # sotto: solo indicativo, sempre con intervallo di confidenza al 95%
+  copertura_spesa_abbinata_min_pct: 85       # sotto: segnalare la spesa senza utm prima di giudicare
+  avviso_lead_senza_utm: true                # se i lead senza utm chiudono più del pagato, i tassi del pagato sono sottostimati
+  stato_avanzato: storico                    # usare "mai avanzato" o la data di avanzamento, non lo stato di oggi
 
 volume:
   conversioni_min_mese_per_campagna: 30
@@ -23,6 +38,10 @@ baseline:
   granularita: settimana              # mai giornaliera: sugli account piccoli è solo rumore
   scarto_attenzione_pct: 30
   z_score_critico: 3
+  deviazione_min_pct_della_media: 5   # evita z-score enormi su variazioni minime quando le settimane sono molto simili
+  stato_critico_richiede: [scarto, z]  # critico solo con scarto e z-score insieme; uno solo = attenzione
+  conta_la_direzione: true            # un miglioramento oltre soglia è "meglio della media", non un allarme
+  controllo_impression_min_pct: 30    # se le impression calano oltre il 30%, CTR e tassi non si giudicano da soli
   solo_sopra_volume_min: true         # sotto volume.conversioni_min_mese_per_campagna non si giudica
 
 # Fasce rispetto al pareggio, calcolato dai dati economici del cliente
@@ -35,13 +54,16 @@ valore:
 # Spesa senza risultati: voce di briefing che propone una pausa, non un alert.
 spesa_senza_conversioni:
   oggetti: [annuncio, gruppo_annunci, ad_set]
-  spesa_min_multiplo_cpa_target: 3    # senza target: CPA medio dell'account
+  spesa_min_multiplo_cpa_target: 3    # senza target: CPA della linea, solo campagne a conversione (non dell'account)
   giorni: 7
+  solo_obiettivo_conversione: true    # traffico, notorietà, interazione e video non entrano
+  escludi: [brand, in_apprendimento, in_test]
 
 creativita_semaforo:          # confronto di ogni concept con i suoi primi 7 giorni
   troppo_presto:
     giorni_attivo_max: 7
     oppure_in_apprendimento: true
+    tranne_apprendimento_oltre_giorni: 7   # in apprendimento da più di 7 giorni per modifiche ripetute: si giudica comunque
   prepara_cambio:
     ctr_calo_dal_picco_pct: 20
     frequenza_7g_in_salita: true
@@ -63,7 +85,10 @@ meta:
   frequenza_7g:                       # secondo indizio del semaforo, mai da sola
     attenzione: 2.5
     critica: 3.5
-    solo_prospecting: true            # nel retargeting una frequenza alta è normale
+    retargeting:                      # nel retargeting una frequenza più alta è normale, ma non senza limite
+      attenzione: 5
+      critica: 7
+    tipo_pubblico_da: pubblici        # prospecting o retargeting si ricava da pubblici ed esclusioni, non dal nome
 
 creativita_diversita:
   concept_min_per_campagna: 6
@@ -75,7 +100,7 @@ google:
     gruppo_deve_superare_volume: true # se anche insieme restano sotto soglia, non si propone (si segnala il volume basso)
     stessi:                           # condizioni per stare nello stesso gruppo
       - tipo_campagna                 # Search con Search, PMax con PMax
-      - conversione_ottimizzazione
+      - conversione_ottimizzazione    # confrontando le azioni dentro gli obiettivi personalizzati, non solo il nome
       - paese_lingua
       - linea                         # es. MOTO_B2C con MOTO_B2C
     scarto_cpa_max_pct: 30            # CPA (o ROAS) di ogni campagna entro ±30% della media del gruppo
@@ -84,13 +109,25 @@ google:
       - in_test
       - in_apprendimento
       - budget_separato_concordato    # da dichiarare nel file cliente
+    linea_piccola: un_solo_canale     # se una linea resta sotto soglia anche accorpando, proporre un solo canale (decisione business)
   impression_share_persa_budget_alert_pct: 20
+  limitata_budget_cpa_sotto_media_funnel_pct: 20   # persa per budget sopra soglia e CPA (o costo per avanzato) 20% sotto il funnel → più budget
   target_troppo_alto_se_budget_speso_sotto_pct: 70
+  budget_speso_calcolo: giornaliero   # con budget cambiati nel periodo, quota spesa giorno per giorno
+  pmax_sovrapposte: segnala           # più PMax sulla stessa linea o feed: finding per la vista business, la prova è un esperimento
+  campagne_attive_spesa_zero_giorni: 30
+
+# Rispetto delle regole di modifica nello storico (change_event Google, activity log Meta).
+storico_modifiche:
+  segnala_budget_oltre_pct: 20        # stesse soglie di regole.yaml → budget_giornaliero
+  segnala_modifiche_ad_set_7g: 3      # oltre 3 modifiche in 7 giorni: l'apprendimento non finisce mai
 
 post_click:
-  ctr_alto_vs_mediana_pct: 20          # sopra la mediana dell'account di almeno il 20%
-  conv_rate_basso_vs_mediana_pct: 30   # sotto la mediana dell'account di almeno il 30%
+  mediana_per: [tipo_campagna, obiettivo, tipo_pubblico]   # mai una mediana unica dell'account; brand escluso
+  ctr_alto_vs_mediana_pct: 20          # sopra la mediana del gruppo di almeno il 20%
+  conv_rate_basso_vs_mediana_pct: 30   # sotto la mediana del gruppo di almeno il 30%
   rapporto_lp_view_su_clic_min_pct: 70 # Meta: visualizzazioni landing / clic sul link
+  rapporto_lp_view_solo_con_capi: true # con pixel solo browser e consenso il rapporto è sottostimato: non giudicare
   calo_conv_rate_improvviso_pct: 30    # in 7 giorni con CTR stabile
   lcp_mobile_max_s: 2.5
   inp_mobile_max_ms: 200

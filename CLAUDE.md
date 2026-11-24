@@ -16,7 +16,7 @@ Non si costruiscono funzioni da "vecchio advertising" (micro-gestione di keyword
 ## Moduli
 | Modulo | Cosa fa |
 |---|---|
-| Segnali (cancello) | Controlli su tracking, obiettivo, valore, first-party (liste Customer Match e conversioni offline: stato, aggiornamento, match rate, uso), volume. Se è rosso, il resto si blocca per l'account |
+| Segnali (cancello) | Controlli su tracking, obiettivo, valore, first-party (liste Customer Match e conversioni offline: stato, aggiornamento, match rate, uso), volume, tracciabilità verso il CRM. Se è rosso: ticket, e bloccati obiettivo, strategia, target, budget e struttura; restano pause, negative e nuove creatività |
 | Google Ads | Consolidamento, diagnosi target, reti e canali (PMax, partner di ricerca, posizionamenti), copertura asset, esclusioni |
 | Meta Ads | Struttura, semaforo affaticamento, posizionamenti (Facebook, Instagram, posizioni, dispositivi), pubblici e liste clienti, miglioramenti Advantage+ creative, esclusioni |
 | Creatività | Mappa della diversità, brief per i buchi, invio al tool creativo, risultati per concept |
@@ -26,6 +26,9 @@ Non si costruiscono funzioni da "vecchio advertising" (micro-gestione di keyword
 | Briefing | La to-do dell'advertiser: cosa succede, perché, come fare, cosa non fare |
 
 Fuori perimetro (esistono già altri tool o non servono ora): alert, guardiano del budget, gestione lead.
+
+## Qualità dei lead
+Il KPI dell'advertiser è il **costo per lead avanzato dal CRM**, non il CPL della piattaforma (prova Rattix: senza CRM il tool proponeva di riattivare una creatività con lead economici ma finti). Senza CRM collegato il briefing lo dice e le riattivazioni passano al senior.
 
 ## Due viste
 - **Vista ADV** (advertiser, operativa, al massimo 8 settimane): si parte sempre dal macro e si scende, **tipo campagna e funnel → campagna → gruppo → inserzione**, ognuno con le sue metriche e analisi, così l'advertiser interviene su ogni cosa in ordine e al livello giusto.

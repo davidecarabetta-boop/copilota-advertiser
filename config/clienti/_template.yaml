@@ -18,7 +18,23 @@ economia:                       # serve a calcolare il pareggio (soglie.yaml, bl
   # lead_qualificato: CPA di pareggio = valore del lead qualificato x quota lead qualificati
   valore_lead_qualificato: null
   quota_lead_qualificati_pct: null
+perimetro:
+  linee: []                     # linee di business, come compaiono nel naming
+  paesi: []
+naming:                         # schema dei nomi campagna per piattaforma; il funnel dal nome è solo una conferma
+  google: ""
+  meta: ""
+crm:                            # senza CRM il Copilota non può giudicare la qualità e le riattivazioni passano al senior
+  fonte: ""                     # export aggregato, mai dati personali nel tool
+  collegamento: ""              # utm_campaign | utm_content | gclid/fbclid (più fine = qualità fino all'annuncio)
+  utm_da: final_url_suffix
+  stati:
+    avanzati: []
+    vinti: []
+  rinomine: []                  # campagne con utm cambiata nel tempo, abbinate per id
 brand:
   termini: []                   # per brand in PMax (fase 04)
-  linee_guida: ""
+  confine_di_parola: true
+  linee_guida: ""               # sfondi generati, prezzo nascosto, testo generato: ammessi o no
+budget_concordati: []           # campagne con budget fissato dal cliente
 durata_media_concept_giorni: null

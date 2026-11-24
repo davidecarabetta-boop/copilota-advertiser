@@ -86,7 +86,40 @@ Confronto tra l'analisi del Copilota (fatta alla cieca, in sola lettura, sui con
 - `ads_insights_anomaly_signal` e `performance_trend` non sostituiscono la baseline: la baseline si calcola da `ads_get_ad_entities` con `time_increment="7"`.
 - Query GAQL e chiamate Meta usate: vedi i rapporti della prova (da copiare in `skill/riferimenti/`).
 
-## 7. Cosa serve prima della prossima prova
+## 7. Seconda prova: con il CRM (stesso giorno)
+Export Salesforce (auto B2C, lead dal 15/10/2025 al 20/11/2026), aggregato senza dati personali; collegamento alle campagne solo via `utm_campaign`. Finestra matura: lead e spesa dal 4/5 al 25/10/2026. Finestra recente: dal 26/10 al 20/11.
+
+**Copertura**: 90,7% della spesa abbinata a una campagna nel CRM (94,6% nella recente). Non abbinati: YouTube, Meta ENG REEL e XGARAGE, Offerte_auto_rattix (suffisso URL vuoto). Abbinamenti da gestire per id: auto_promo è la ex auto_pronta-consegna; due Demand Gen con utm diverso dal nome.
+
+**Qualità per funnel (finestra matura)**
+| Funnel | Spesa | €/lead CRM | €/avanzato | Vendite |
+|---|---|---|---|---|
+| Google PMax | 175.984 € | 62,72 | 1.231 | 26 |
+| Google Prospecting Search | 35.230 € | 72,19 | 1.036 | 6 |
+| Meta retargeting | 15.771 € | 40,13 | 464 | 4 |
+| Meta lead prospecting | 68.568 € | 181,40 | 5.274 | 1 |
+| Meta traffico/notorietà | 61.084 € | 399,24 | 3.054 | 1 |
+| **Totale** | 379.472 € | 85,87 | 1.482 | 39 |
+
+**Cosa cambia rispetto alla prova cieca**
+- **Cade** la proposta di riattivare la creatività C3 Aircross: con la C3 attiva AUTO LEAD portava 511 lead Meta e 13 lead CRM in tre settimane; dopo lo spegnimento 102 lead Meta e 61 lead CRM in due. Correlazione a livello di campagna, non prova: manca `utm_content`, e i lead più recenti hanno più trattative ancora aperte.
+- **Cambia** RMK_D: non è in peggioramento, è la campagna migliore dell'account (436 €/avanzato).
+- **Cambia** auto_promo: sembrava pessima solo per l'utm rinominato; buona su lead e avanzati, incerta sulle vendite.
+- **Confermati**: catalogo in traffico (271 €/lead CRM, pochi ma buoni), Pronta_Consegna (la migliore Google, limitata dal budget), auto_rattix in calo da settembre con i partner di ricerca, DSA rattixpoint triplicata di costo da settembre.
+- **Resta da provare** la concorrenza tra PMax: serve un esperimento.
+
+**Concordanza con le analisi a mano**: il costo per lead CRM per campagna ora coincide (Pronta_Consegna 41 € contro 41-43, auto_promo 54 contro 52-53, auto_rattix 62 contro 60-63, DSA 83 contro 84-87, Meta LEAD 191 contro 157-183).
+
+**Lezioni per il Copilota**
+- Il KPI dell'advertiser è il costo per lead avanzato, non il CPL della piattaforma: senza CRM il Copilota avrebbe proposto un'azione sbagliata (C3 Aircross).
+- "Avanzato" è lo stato di oggi: i lead recenti sembrano migliori perché le trattative non sono ancora chiuse. Serve dal CRM il campo "mai avanzato" (o la data di avanzamento).
+- Vendite troppo poche per campagna (39 in sei mesi): costo per vendita sempre con intervallo di confidenza; soglia proposta per giudicare la qualità: 30 lead CRM al mese e 10 avanzati.
+- La riconciliazione piattaforma/CRM va fatta sulla conversione B2C e, su Meta, sul dominio del pixel.
+- La skill deve leggere `final_url_suffix` e gestire le rinomine per id.
+- I lead del sito senza UTM sono il 27% ma il 55% delle vendite: i tassi di chiusura del pagato sono sottostimati.
+- Ticket da aprire: `utm_content` con l'id dell'annuncio, utm coerenti, pixel Lead per dominio, import offline delle vendite.
+
+## 8. Cosa serve prima della prossima prova
 1. Ricollegare GA4 e rifare il post-click.
-2. Export CRM aggregato (lead per campagna, avanzati, vinti) e valore del lead: è la differenza principale tra le due analisi.
+2. Valore del lead o margine per auto venduta (pareggio); campo "mai avanzato" o data di avanzamento nel CRM; export CRM anche per moto, noleggio e ritiro auto.
 3. Applicare le correzioni approvate e rifare la prova per 2 settimane, confrontando con il giudizio del senior.

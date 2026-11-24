@@ -3,7 +3,15 @@
 # livelli: puoi_farlo | serve_senior | vietato
 
 guardrail:
-  blocco_se_segnali_rossi: true          # con Segnali rossi l'unica azione ammessa è aprire un ticket
+  # Segnali rossi (prova 00b Rattix, 24/11/2026: il blocco totale fermava per sempre gli account lead gen senza CRM).
+  # Con il rosso si apre sempre il ticket; restano ammesse solo le azioni che non insegnano niente di nuovo all'algoritmo.
+  segnali_rossi:
+    bloccate: [strategia_obiettivo_valore, target_offerta, budget_giornaliero, struttura_campagne, esclusioni_pubblico_posizionamenti, esperimenti_test, brand_exclusion, cambio_url_finale]
+    ammesse: [pausa_riattivazione, negative_keyword, aggiunta_creativita_asset, nuovo_rsa, miglioramenti_advantage_creative]   # pausa_riattivazione: solo la pausa
+    riattivazione: serve_senior                # riattivare un oggetto spento richiede il senior finché il rosso resta
+  senza_qualita_crm:                          # nessun dato CRM collegato all'account
+    riattivazione: serve_senior                # il CPL della piattaforma da solo non basta a riattivare
+    avviso_nel_briefing: true                  # ogni attività dice che la qualità dei lead non è verificata
   blocco_se_in_apprendimento: true       # eccezione: pausa d'emergenza approvata dal senior
   blocco_se_in_test: true                # nessuna modifica agli oggetti coinvolti in un test in corso
   blocco_chiusura_anticipata_test: true
@@ -19,7 +27,7 @@ azioni:
     oggetti: [annuncio, gruppo_annunci, ad_set]
     piattaforme: [google, meta]
     livello: puoi_farlo
-    limiti: "solo se proposta dal tool"
+    limiti: "solo se proposta dal tool; la riattivazione passa al senior con Segnali rossi o senza qualità CRM (vedi guardrail)"
 
   negative_keyword:
     ambiti: [campagna, account, pmax]
