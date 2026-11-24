@@ -7,10 +7,14 @@ perimetro:                      # tutto l'Italia: auto, moto, noleggio (naming <
   linee: [AUTO_B2C, AUTO_C2B, MOTO_B2C, RENT_B2C, RENT_NLT]
   paesi: [IT]
 ga4_property_id: ""
+clarity_project_id: ""          # da verificare se Rattix usa Clarity
 obiettivo: lead_qualificato     # tutte le campagne Google sono Max conversioni senza valore, conversioni = lead form/contatti
 target:
   roas: null
   cpa: null
+economia:                       # lead: da chiedere al cliente
+  valore_lead_qualificato: null
+  quota_lead_qualificati_pct: null
 brand:
   termini: [ratti, rattix]
   linee_guida: ""

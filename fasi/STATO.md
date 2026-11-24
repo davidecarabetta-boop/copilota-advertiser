@@ -30,6 +30,8 @@
 - 2026-11-22: BigQuery su un nuovo progetto GCP dedicato.
 - 2026-11-22: accesso all'interfaccia con Google Workspace SSO.
 - 2026-11-22: cliente pilota = Rattix (Ratti Auto).
+- 2026-11-24: da un confronto con framework open source di monitoraggio, aggiunti a `soglie.yaml` i blocchi `baseline` (scarto dalla media mobile di 4 settimane, z-score), `valore` (fasce rispetto al pareggio), `spesa_senza_conversioni` (voce di briefing, non alert) e `meta.frequenza_7g`; aggiunto il blocco `economia` al template cliente per calcolare il pareggio. Scartati: agenti autopilot, pacing del budget, alert (fuori perimetro).
+- 2026-11-24: Microsoft Clarity entra nel modulo Post-click (fase 03b, sezione 4) come fonte opzionale: quick back, rage/dead click, scroll, errori JS per landing a pagamento. Estrazione notturna in fase 01 (`clarity_page_daily`), soglie in `soglie.yaml → post_click.clarity`, `clarity_project_id` nel file cliente.
 
 ## Decisioni aperte
 - Scrittura Google Ads in fase 08: connettore ufficiale solo lettura → API diretta con hook propri, o aspettare un MCP che scriva?
@@ -38,3 +40,5 @@
 - Tool creativo: API o input strutturato? Formato del brief.
 - Advertiser e senior che approvano: chi sono.
 - Validazione di `config/regole.yaml` e `config/soglie.yaml`.
+- Fase 00b: provare `ads_insights_anomaly_signal` e `ads_insights_performance_trend` del connettore Meta prima di scrivere una rilevazione di anomalie nostra.
+- Rattix: chiedere valore del lead qualificato e quota di lead qualificati (blocco `economia`).

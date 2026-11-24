@@ -11,6 +11,29 @@ volume:
   conversioni_min_mese_per_campagna: 30
   giorni_min_prima_di_giudicare: 7
 
+# Scarto dalla media dell'account: si usa al posto delle soglie fisse quando
+# una metrica cambia molto per stagionalità o volume. Vale per ogni metrica
+# confrontata "con il periodo precedente" (CTR, conv. rate, CPA, ROAS, CPM).
+baseline:
+  finestra_settimane: 4               # media mobile delle ultime 4 settimane
+  granularita: settimana              # mai giornaliera: sugli account piccoli è solo rumore
+  scarto_attenzione_pct: 30
+  z_score_critico: 3
+  solo_sopra_volume_min: true         # sotto volume.conversioni_min_mese_per_campagna non si giudica
+
+# Fasce rispetto al pareggio, calcolato dai dati economici del cliente
+# (config/clienti/<cliente>.yaml, blocco economia). Il pareggio vince sul target
+# scritto a mano se il target è sotto il pareggio.
+valore:
+  rosso_sotto_pareggio: true          # ROAS sotto il pareggio, o CPA sopra il CPA di pareggio
+  giallo_entro_pareggio_piu_pct: 20   # ROAS tra pareggio e pareggio +20% (o CPA tra -20% e pareggio)
+
+# Spesa senza risultati: voce di briefing che propone una pausa, non un alert.
+spesa_senza_conversioni:
+  oggetti: [annuncio, gruppo_annunci, ad_set]
+  spesa_min_multiplo_cpa_target: 3    # senza target: CPA medio dell'account
+  giorni: 7
+
 creativita_semaforo:          # confronto di ogni concept con i suoi primi 7 giorni
   troppo_presto:
     giorni_attivo_max: 7
@@ -25,6 +48,12 @@ creativita_semaforo:          # confronto di ogni concept con i suoi primi 7 gio
     cpa_oltre_target_pct: 20
     giorni_consecutivi: 3
   nota: "CPM in salita con CTR stabile = asta/stagionalità, non affaticamento"
+
+meta:
+  frequenza_7g:                       # secondo indizio del semaforo, mai da sola
+    attenzione: 2.5
+    critica: 3.5
+    solo_prospecting: true            # nel retargeting una frequenza alta è normale
 
 creativita_diversita:
   concept_min_per_campagna: 6
@@ -42,6 +71,13 @@ post_click:
   lcp_mobile_max_s: 2.5
   inp_mobile_max_ms: 200
   conv_mobile_vs_desktop_min_pct: 50
+  clarity:                             # confronto con la mediana delle landing a pagamento dell'account
+    quick_back_alto_vs_mediana_pct: 30
+    rage_click_alto_vs_mediana_pct: 50
+    dead_click_alto_vs_mediana_pct: 50
+    scroll_medio_basso_vs_mediana_pct: 30
+    errori_js_sessioni_max_pct: 5      # sessioni con almeno un errore JavaScript
+    sessioni_min_per_landing: 200      # sotto questo volume non si giudica
 
 test:
   confidenza_min_pct: 90

@@ -21,12 +21,13 @@ Ogni notte i dati di Google Ads e Meta degli account configurati arrivano in Big
    - URL finali e testi degli annunci (Google e Meta);
    - crawl leggero delle landing page attive: testo, prezzo, stato HTTP, catena di redirect, screenshot;
    - Core Web Vitals delle landing (CrUX / PageSpeed API);
-   - feed prodotti (Merchant Center, catalogo Meta) per prezzo e disponibilità.
+   - feed prodotti (Merchant Center, catalogo Meta) per prezzo e disponibilità;
+   - Microsoft Clarity (Data Export API), se il cliente lo usa: quick back, rage click, dead click, profondità di scroll, errori JavaScript, tempo di coinvolgimento per URL, dispositivo e campagna. L'API restituisce solo gli ultimi giorni: lo storico si costruisce salvando l'estrazione ogni notte. Poche chiamate al giorno per progetto e massimo 3 dimensioni per chiamata: scegliere le combinazioni (es. URL × dispositivo × campagna). Limiti esatti da verificare in fase 00b.
 6. **Test** (per la fase 04b): elenco di esperimenti Google e test Meta con stato e configurazione.
 7. **Orchestrazione**: job notturno (Cloud Run Job + Scheduler), idempotente, con backfill di 90 giorni.
 
 ## Tabelle (nomi indicativi)
-`ga_campaign_daily`, `ga_asset_group_daily`, `ga_pmax_channel_daily`, `ga_search_terms`, `meta_ad_daily`, `meta_adset_daily`, `meta_reach_windows`, `creative_concepts`, `backend_daily`, `accounts`.
+`ga_campaign_daily`, `ga_asset_group_daily`, `ga_pmax_channel_daily`, `ga_search_terms`, `meta_ad_daily`, `meta_adset_daily`, `meta_reach_windows`, `creative_concepts`, `backend_daily`, `clarity_page_daily`, `accounts`.
 
 ## Attenzione
 - Rate limit di entrambe le API: batch e retry con backoff.

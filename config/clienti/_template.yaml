@@ -3,10 +3,21 @@ cliente: NOME_CLIENTE
 google_ads_customer_id: ""      # senza trattini
 meta_ad_account_id: ""          # act_<id>
 ga4_property_id: ""             # serve dalla fase 03b
+clarity_project_id: ""          # opzionale, fase 03b; il token API va in Secret Manager / .env
 obiettivo: vendita_con_valore   # vendita_con_valore | lead_qualificato
 target:
   roas: null
   cpa: null
+economia:                       # serve a calcolare il pareggio (soglie.yaml, blocco valore)
+  # vendita_con_valore: ROAS di pareggio = 1 / margine di contribuzione,
+  # dove margine = margine lordo - spedizioni - fee di pagamento - perdita per resi
+  margine_lordo_pct: null
+  costo_spedizione_medio_pct: null   # sul valore dell'ordine
+  fee_pagamento_pct: null
+  resi_pct: null
+  # lead_qualificato: CPA di pareggio = valore del lead qualificato x quota lead qualificati
+  valore_lead_qualificato: null
+  quota_lead_qualificati_pct: null
 brand:
   termini: []                   # per brand in PMax (fase 04)
   linee_guida: ""
