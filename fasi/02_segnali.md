@@ -13,10 +13,14 @@ Per ogni account, un esito `verde / giallo / rosso` con l'elenco dei controlli. 
 | Obiettivo | Conversione usata per ottimizzare | lead gen ottimizzata su invio modulo senza qualità dal CRM | conteggio senza valore in e-commerce |
 | Valore | Fatturato o margine | – | e-commerce con margini molto diversi tra categorie e valore = fatturato |
 | Valore | Obiettivo nuovi clienti | – | non attivo e quota clienti esistenti alta |
-| First-party | Customer Match / pubblico clienti | – | più vecchio della soglia |
+| First-party | Liste Customer Match / pubblici clienti (solo metadati: dimensione, data di aggiornamento, match rate, stato) | – | più vecchia della soglia, sotto la dimensione minima o match rate basso |
+| First-party | Uso delle liste nelle campagne | – | clienti non esclusi dal prospecting, usati solo come suggerimento, esclusioni con liste scadute |
+| First-party | Conversioni offline (import CRM Google, CAPI con stato del lead Meta) | presenti ma ferme da oltre la soglia mentre gli obiettivi le usano | assenti in lead gen; caricamenti con pochi eventi o match rate basso; presenti ma non usate negli obiettivi |
 | Volume | Conversioni per campagna | – | campagne sotto la soglia mensile |
 
 Le soglie vengono da `config/soglie.yaml`.
+
+Il Copilota **legge e analizza** liste Customer Match e conversioni offline (stato, date, volumi, match rate, uso nelle campagne), ma non ne vede il contenuto (nessun dato personale) e non le carica né le modifica: la scrittura resta nelle pipeline del team analytics (`regole.yaml → conversioni_capi_offline_customer_match`). Quando qualcosa non va, l'azione è il ticket con le evidenze.
 
 ## Output
 - Tabella `signals_daily` (account, controllo, esito, dettaglio in italiano).

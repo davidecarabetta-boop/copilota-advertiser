@@ -9,6 +9,8 @@ Trasformare `findings_daily` nella to-do dell'advertiser: poche attività, ordin
 - Se `gate = rosso`, una sola attività: aprire il ticket.
 - Sezione fissa **"Da non toccare"**: campagne in apprendimento, oggetti in raffreddamento (da `regole.yaml`), decisioni prese con il cliente.
 - Un'attività già proposta e non eseguita non si duplica: si aggiorna.
+- **Ordine dal macro all'inserzione**: a parità di priorità, prima le attività sul tipo di campagna e funnel, poi campagna, gruppo, inserzione. Ogni attività riporta il percorso (es. `Prospecting › AUTO LEAD › BROAD_OUT_STOCK_G › OutOfStock`), così l'advertiser sa dove intervenire e non interviene sotto un livello che ha già un problema aperto sopra.
+- Il briefing è la **vista ADV**: 8 settimane di storico al massimo, solo azioni operative. KPI di business, margine, incrementalità e trend di mesi vanno nella vista business (fase 06), non qui.
 
 ## Testi
 - Generati con Claude a partire dal finding strutturato e da un prompt con esempi (i testi del mockup sono il riferimento di tono).

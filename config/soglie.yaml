@@ -6,6 +6,10 @@ segnali:
   copertura_capi_min_pct: 80
   calo_consenso_alert_punti: 10
   customer_match_max_giorni: 30
+  customer_match_dimensione_min: 1000        # sotto questa dimensione le piattaforme la usano poco o non la usano
+  customer_match_match_rate_min_pct: 30
+  offline_upload_max_giorni: 7               # import CRM fermo da più giorni = rosso se gli obiettivi lo usano
+  offline_match_rate_min_pct: 50
 
 volume:
   conversioni_min_mese_per_campagna: 30
@@ -48,6 +52,12 @@ creativita_semaforo:          # confronto di ogni concept con i suoi primi 7 gio
     cpa_oltre_target_pct: 20
     giorni_consecutivi: 3
   nota: "CPM in salita con CTR stabile = asta/stagionalità, non affaticamento"
+
+posizionamenti:                       # reti Google e posizionamenti Meta, letti dentro ogni campagna
+  spesa_min_per_giudicare_multiplo_cpa: 3   # sotto 3× il CPA della campagna il posizionamento non si giudica
+  quota_spesa_su_quota_risultati_max: 2     # spende più del doppio della sua quota di risultati → da guardare
+  cpa_oltre_media_campagna_pct: 50          # e CPA oltre +50% sulla media della campagna → proposta di esclusione
+  prima_verifica_formato: true              # se il posizionamento non ha il formato giusto (es. 9:16), si propone l'asset
 
 meta:
   frequenza_7g:                       # secondo indizio del semaforo, mai da sola

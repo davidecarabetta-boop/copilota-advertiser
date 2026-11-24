@@ -84,7 +84,7 @@ azioni:
 
   conversioni_capi_offline_customer_match:
     livello: vietato
-    note: "gestite dalle pipeline del team analytics"
+    note: "scrittura solo dalle pipeline del team analytics; il Copilota le legge e le analizza (stato, date, volumi, match rate, uso) e apre il ticket"
 
   fatturazione_accessi_impostazioni_account:
     livello: vietato

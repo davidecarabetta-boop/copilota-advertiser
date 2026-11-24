@@ -3,7 +3,7 @@
 | Fase | Stato | Note |
 |---|---|---|
 | 00 Setup e accessi | In corso | Fatto: classificazione strumenti MCP, `deny` scritture Meta, scheletro repo, `scripts/smoke_test.py`, config pilota Rattix. Manca: developer token Standard, OAuth Google, utente di sistema Meta, progetto GCP, `.env`, smoke test verde |
-| 00b Prototipo in chat con MCP ufficiali | – | In parallelo alla 01. Skill + MCP in sola lettura sui clienti pilota, calibrazione soglie |
+| 00b Prototipo in chat con MCP ufficiali | In corso | 24/11: prima prova alla cieca su Rattix (Google + Meta) confrontata con le analisi a mano, esito e correzioni in `docs/prova_00b_rattix_2026-11-24.md`. GA4 da rifare (connettore scaduto). Manca il CRM |
 | 01 Dati in BigQuery | – | |
 | 02 Segnali | – | |
 | 03 Analisi Google, Meta, Creatività | – | |
@@ -32,6 +32,8 @@
 - 2026-11-22: cliente pilota = Rattix (Ratti Auto).
 - 2026-11-24: da un confronto con framework open source di monitoraggio, aggiunti a `soglie.yaml` i blocchi `baseline` (scarto dalla media mobile di 4 settimane, z-score), `valore` (fasce rispetto al pareggio), `spesa_senza_conversioni` (voce di briefing, non alert) e `meta.frequenza_7g`; aggiunto il blocco `economia` al template cliente per calcolare il pareggio. Scartati: agenti autopilot, pacing del budget, alert (fuori perimetro).
 - 2026-11-24: Microsoft Clarity entra nel modulo Post-click (fase 03b, sezione 4) come fonte opzionale: quick back, rage/dead click, scroll, errori JS per landing a pagamento. Estrazione notturna in fase 01 (`clarity_page_daily`), soglie in `soglie.yaml → post_click.clarity`, `clarity_project_id` nel file cliente.
+- 2026-11-24: due viste, ADV (operativa, max 8 settimane) e business (KPI, margine, incrementalità, trend di mesi). La vista ADV parte sempre dal macro: tipo campagna/funnel → campagna → gruppo → inserzione, con metriche e analisi a ogni livello (fasi 03, 05, 06; `findings_daily` con livello e percorso, tabella `tree_daily`).
+- 2026-11-24: il Copilota analizza posizionamenti e reti (Facebook vs Instagram, posizioni, partner di ricerca, canali PMax) e first-party (liste Customer Match e conversioni offline: metadati, stato, uso). Scrittura di liste e conversioni sempre alle pipeline analytics. Soglie in `soglie.yaml → posizionamenti` e `segnali`.
 - 2026-11-24: regola di consolidamento Google precisata (fase 03, `soglie.yaml → google.consolidamento`): gruppi solo tra campagne simili (tipo, conversione, paese/lingua, linea, CPA entro ±30%), esclusi brand/test/apprendimento/budget concordati, gruppo proposto solo se supera la soglia, alternativa strategia di portafoglio.
 
 ## Decisioni aperte
