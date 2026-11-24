@@ -38,3 +38,4 @@
 - Tool creativo: API o input strutturato? Formato del brief.
 - Advertiser e senior che approvano: chi sono.
 - Validazione di `config/regole.yaml` e `config/soglie.yaml`.
+- 2026-11-24: proposte dal caso AgriEuro in `docs/proposte_da_agrieuro.md` (controlli Segnali, diagnosi PMax/Video/Search, doppio rendimento piattaforma/GA4, refuso nei target, metadati Customer Match, campi della scheda cliente). Da decidere quali entrano in `config/`.
