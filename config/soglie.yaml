@@ -60,6 +60,20 @@ creativita_diversita:
   quota_spesa_max_singolo_concept_pct: 50
 
 google:
+  consolidamento:                     # regola completa in fasi/03_analisi_google_meta.md
+    sotto_volume: volume.conversioni_min_mese_per_campagna   # 30: regola pratica, Google per tCPA/tROAS chiede meno; tarare sullo storico
+    gruppo_deve_superare_volume: true # se anche insieme restano sotto soglia, non si propone (si segnala il volume basso)
+    stessi:                           # condizioni per stare nello stesso gruppo
+      - tipo_campagna                 # Search con Search, PMax con PMax
+      - conversione_ottimizzazione
+      - paese_lingua
+      - linea                         # es. MOTO_B2C con MOTO_B2C
+    scarto_cpa_max_pct: 30            # CPA (o ROAS) di ogni campagna entro ±30% della media del gruppo
+    mai:                              # esclusi dal consolidamento
+      - brand
+      - in_test
+      - in_apprendimento
+      - budget_separato_concordato    # da dichiarare nel file cliente
   impression_share_persa_budget_alert_pct: 20
   target_troppo_alto_se_budget_speso_sotto_pct: 70
 

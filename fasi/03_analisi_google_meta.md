@@ -4,7 +4,14 @@
 Produrre **diagnosi strutturate** (non ancora testi per l'advertiser): ogni analizzatore restituisce righe con account, oggetto, problema, evidenze numeriche, proposta, livello dell'azione (da `regole.yaml`).
 
 ## Google Ads
-- **Consolidamento**: campagne sotto `conversioni_min_mese_per_campagna`, raggruppabili (stessa tipologia/obiettivo) → proposta di accorpamento, Search in AI Max. La Search Brand resta separata.
+- **Consolidamento** (soglie in `soglie.yaml → google.consolidamento`):
+  1. *Candidate*: campagne sotto `conversioni_min_mese_per_campagna`. Mai: Search Brand, campagne in test, in apprendimento o con budget separato concordato con il cliente.
+  2. *Gruppi*: si raggruppano solo campagne con stesso tipo, stessa conversione di ottimizzazione, stesso paese e lingua, stessa linea, e con CPA (o ROAS) entro ±30% della media del gruppo. Una campagna fuori scarto resta fuori dal gruppo.
+  3. *Volume*: il gruppo si propone solo se insieme supera la soglia. Se resta sotto, la diagnosi è "volume insufficiente per la linea" (decisione di business), non un accorpamento.
+  4. *Proposta*, in quest'ordine:
+     - **Accorpa**: Search in una sola campagna con AI Max attivo, gruppi di annunci per tema/modello; PMax in una PMax con asset group separati.
+     - **Strategia di portafoglio** (dati in comune, campagne separate) quando vanno tenute divise per budget o report concordati.
+  5. *Evidenze nella diagnosi*: conversioni di ogni campagna e del gruppo, CPA di ognuna, quali condizioni sono state verificate. Livello `struttura_campagne` (serve il senior): il tool prepara la bozza in pausa.
 - **Target di offerta**: confronto target vs effettivo 30g e quota di budget spesa. Target troppo alto se spende sotto soglia; troppo basso se sempre limitato dal budget con CPA ben sotto target.
 - **PMax per canale**: quota spesa vs quota valore per canale.
 - **Copertura asset**: asset group senza video verticali, con pochi titoli/immagini, asset con resa bassa.

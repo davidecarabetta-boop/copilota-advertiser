@@ -32,6 +32,7 @@
 - 2026-11-22: cliente pilota = Rattix (Ratti Auto).
 - 2026-11-24: da un confronto con framework open source di monitoraggio, aggiunti a `soglie.yaml` i blocchi `baseline` (scarto dalla media mobile di 4 settimane, z-score), `valore` (fasce rispetto al pareggio), `spesa_senza_conversioni` (voce di briefing, non alert) e `meta.frequenza_7g`; aggiunto il blocco `economia` al template cliente per calcolare il pareggio. Scartati: agenti autopilot, pacing del budget, alert (fuori perimetro).
 - 2026-11-24: Microsoft Clarity entra nel modulo Post-click (fase 03b, sezione 4) come fonte opzionale: quick back, rage/dead click, scroll, errori JS per landing a pagamento. Estrazione notturna in fase 01 (`clarity_page_daily`), soglie in `soglie.yaml → post_click.clarity`, `clarity_project_id` nel file cliente.
+- 2026-11-24: regola di consolidamento Google precisata (fase 03, `soglie.yaml → google.consolidamento`): gruppi solo tra campagne simili (tipo, conversione, paese/lingua, linea, CPA entro ±30%), esclusi brand/test/apprendimento/budget concordati, gruppo proposto solo se supera la soglia, alternativa strategia di portafoglio.
 
 ## Decisioni aperte
 - Scrittura Google Ads in fase 08: connettore ufficiale solo lettura → API diretta con hook propri, o aspettare un MCP che scriva?
