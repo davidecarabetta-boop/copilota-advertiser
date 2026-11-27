@@ -239,7 +239,12 @@ def main() -> None:
     w("")
     w("Sono già in `soglie.yaml` per le fasi successive, ma oggi nessun controllo le applica.")
     w("")
-    for grp, label in (("post_click", "Post-click"), ("test", "Test A/B e lift"),
+    used_pc = {"clic_min_per_giudicare", "campagne_min_per_mediana", "giorni_recenti",
+               "giorni_confronto", "ctr_stabile_max_variazione_pct", "giorni_ritardo_conversioni",
+               "conversioni_min_confronto", "campagne_max_nel_ticket", "ctr_alto_vs_mediana_pct",
+               "conv_rate_basso_vs_mediana_pct", "calo_conv_rate_improvviso_pct"}
+    s = {**s, "post_click": {k: v for k, v in s["post_click"].items() if k not in used_pc}}
+    for grp, label in (("post_click", "Post-click (servono visite alla landing, velocità e device)"), ("test", "Test A/B e lift"),
                        ("misurazione", "Misurazione"), ("awareness", "Scala awareness"),
                        ("google", "Google (quote perse, target)")):
         vals = {k: v for k, v in (s.get(grp) or {}).items() if k != "nota"}

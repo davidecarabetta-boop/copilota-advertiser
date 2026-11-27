@@ -238,6 +238,27 @@ Un ad set in apprendimento si protegge per i primi giorni. Se non arriva a circa
 
 **Verifica:** dopo 7 giorni — L'ad set esce dall'apprendimento o i risultati a settimana salgono verso 50
 
+### `problema_post_click` — Problema dopo il clic, ticket al team sito
+
+**Livello:** Puoi farlo (advertiser) · **Stato:** proposta 2026-11-27
+
+Se le persone cliccano ma non convertono, l'annuncio funziona: il problema è la pagina, il modulo, la velocità o il tracciamento della conversione. Cambiare budget, target o annunci non lo risolve e fa perdere i dati che l'algoritmo ha già. Lo sistema il team sito/CRO.
+
+**Si propone solo se:**
+- La campagna ha abbastanza clic per giudicarla (soglie.yaml)
+- CTR sopra la mediana delle campagne dello stesso tipo di almeno il 20% con conversione sotto di almeno il 30%, oppure conversione giù di almeno il 30% negli ultimi 7 giorni con CTR stabile (±15%)
+
+**Non si propone se:**
+- È una campagna Brand: CTR e conversione non si confrontano con le altre
+- La campagna è in un test o in apprendimento
+
+**Come si fa:**
+1. Copia il testo del ticket e mandalo al team sito/CRO: numeri e campagna sono già dentro
+2. Apri la pagina di destinazione da mobile e prova a compilare il modulo
+3. Sulle campagne non cambiare niente finché il team sito non risponde
+
+**Verifica:** dopo 14 giorni — Il tasso di conversione torna vicino alla mediana o al livello di prima
+
 ### `ticket_analytics` — Aprire un ticket al team analytics
 
 **Livello:** Puoi farlo (advertiser) · **Stato:** confermata 2026-11-22
@@ -335,7 +356,7 @@ Cosa si controlla quando una campagna è da guardare (`config/diagnosi.yaml`).
 
 Sono già in `soglie.yaml` per le fasi successive, ma oggi nessun controllo le applica.
 
-- **Post-click:** ctr_alto_vs_mediana_pct = 20, conv_rate_basso_vs_mediana_pct = 30, rapporto_lp_view_su_clic_min_pct = 70, calo_conv_rate_improvviso_pct = 30, lcp_mobile_max_s = 2.5, inp_mobile_max_ms = 200, conv_mobile_vs_desktop_min_pct = 50
+- **Post-click (servono visite alla landing, velocità e device):** rapporto_lp_view_su_clic_min_pct = 70, lcp_mobile_max_s = 2.5, inp_mobile_max_ms = 200, conv_mobile_vs_desktop_min_pct = 50
 - **Test A/B e lift:** confidenza_min_pct = 90, durata_min_giorni = 14, durata_max_giorni = 42, conversioni_min_per_variante = 100, differenza_minima_rilevabile_max_pct = 15
 - **Misurazione:** quota_brand_in_pmax_alert_pct = 15, quota_clienti_esistenti_meta_alert_pct = 25
 - **Scala awareness:** attenzione_migliorata_pct = 10, ricerca_brand_ferma_sotto_pct = 5, mesi_min_prima_di_giudicare = 2

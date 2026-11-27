@@ -20,7 +20,17 @@ from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from copilota import apply, brief, creative_review, dismissed, learning, outcome, profile, register
+from copilota import (
+    apply,
+    brief,
+    creative_review,
+    dismissed,
+    learning,
+    outcome,
+    postclick,
+    profile,
+    register,
+)
 from copilota.campaigns import campaign_quality, judge, read_kpis, volume_check
 from copilota.config import CONFIG_DIR, load_thresholds
 from copilota.creative import analyze_account
@@ -129,6 +139,7 @@ def evaluate(source, account: dict, as_of: date | None) -> dict:
     plan = build_plan(account, checks, findings, camp)
     if not plan.blocked:
         plan.tasks += learning.tasks(account, stuck, th, today, plan.waiting)
+        plan.tasks += postclick.tasks(source, account, th, as_of, plan.waiting, blocked_ids)
     # attività scartate da chi decide: fuori da «Da fare» finché lo scarto vale (i ticket no)
     gone = dismissed.active(_safe(source, "task_dismissals"), account["account_id"], today)
     hidden = [(t, gone[dismissed.key(t.rule, t.title)]) for t in plan.tasks

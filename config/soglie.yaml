@@ -79,9 +79,18 @@ google:
   impression_share_persa_budget_alert_pct: 20
   target_troppo_alto_se_budget_speso_sotto_pct: 70
 
-post_click:
+post_click:                            # copilota.postclick: quadranti e calo improvviso sono attivi
+  clic_min_per_giudicare: 100          # clic negli ultimi 30 giorni; sotto, la campagna non si giudica
+  campagne_min_per_mediana: 3          # servono almeno 3 campagne dello stesso tipo per la mediana
+  giorni_recenti: 7                    # calo improvviso: ultimi 7 giorni...
+  giorni_confronto: 21                 # ...contro le 3 settimane prima
+  ctr_stabile_max_variazione_pct: 15   # CTR "stabile" = variazione entro ±15%
+  giorni_ritardo_conversioni: 3        # gli ultimi 3 giorni si saltano: le conversioni arrivano in ritardo
+  conversioni_min_confronto: 15        # nelle 3 settimane di confronto; sotto, il tasso è troppo rumoroso
+  campagne_max_nel_ticket: 8           # un ticket per account: le prime 8 campagne, poi "e altre N"
   ctr_alto_vs_mediana_pct: 20          # sopra la mediana dell'account di almeno il 20%
   conv_rate_basso_vs_mediana_pct: 30   # sotto la mediana dell'account di almeno il 30%
+  # non ancora attive: servono dati che oggi non estraiamo (visite alla landing Meta, CrUX, device)
   rapporto_lp_view_su_clic_min_pct: 70 # Meta: visualizzazioni landing / clic sul link
   calo_conv_rate_improvviso_pct: 30    # in 7 giorni con CTR stabile
   lcp_mobile_max_s: 2.5

@@ -270,6 +270,26 @@ proposte:
       - "Dopo la modifica aspetta una settimana prima di cambiare altro"
     verifica: {dopo_giorni: 7, cosa: "L'ad set esce dall'apprendimento o i risultati a settimana salgono verso 50"}
 
+  problema_post_click:
+    stato: proposta 2026-11-27
+    titolo: Problema dopo il clic, ticket al team sito
+    perche: >-
+      Se le persone cliccano ma non convertono, l'annuncio funziona: il problema è la pagina,
+      il modulo, la velocità o il tracciamento della conversione. Cambiare budget, target o
+      annunci non lo risolve e fa perdere i dati che l'algoritmo ha già. Lo sistema il team
+      sito/CRO.
+    proponi_se:
+      - {id: clic_sufficienti, testo: "La campagna ha abbastanza clic per giudicarla (soglie.yaml)"}
+      - {id: segnale, testo: "CTR sopra la mediana delle campagne dello stesso tipo di almeno il 20% con conversione sotto di almeno il 30%, oppure conversione giù di almeno il 30% negli ultimi 7 giorni con CTR stabile (±15%)"}
+    non_proporre_se:
+      - {id: brand, testo: "È una campagna Brand: CTR e conversione non si confrontano con le altre"}
+      - {id: in_test, testo: "La campagna è in un test o in apprendimento"}
+    procedura:
+      - "Copia il testo del ticket e mandalo al team sito/CRO: numeri e campagna sono già dentro"
+      - "Apri la pagina di destinazione da mobile e prova a compilare il modulo"
+      - "Sulle campagne non cambiare niente finché il team sito non risponde"
+    verifica: {dopo_giorni: 14, cosa: "Il tasso di conversione torna vicino alla mediana o al livello di prima"}
+
   ticket_analytics:
     stato: confermata 2026-11-22
     azione: null
