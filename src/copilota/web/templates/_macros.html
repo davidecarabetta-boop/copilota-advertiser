@@ -7,9 +7,9 @@
   <details><summary>Perché te lo propongo</summary>
     <ul class="conds">{% for c in t.conditions %}
       {% if not c.exclusion %}
-      <li class="{{ {True:'ok', False:'no', None:'unk'}[c.state] }}">{{ {True:'✓', False:'✗', None:'?'}[c.state] }} {{ c.text }}{% if c.state is none %} <span class="muted">(da controllare tu)</span>{% endif %}</li>
+      <li class="{{ {True:'ok', False:'no', None:'unk'}[c.state] }}">{{ {True:'✓', False:'✗', None:'?'}[c.state] }} {{ c.text }}{% if c.state is none %} <span class="muted">(da controllare tu)</span>{% endif %}{% if c.source %} <span class="muted">· Indicazione {{ c.source.platform_label }}: <a href="{{ c.source.fonte }}" target="_blank" rel="noopener">fonte ufficiale</a></span>{% endif %}</li>
       {% else %}
-      <li class="{{ {True:'no', False:'ok', None:'unk'}[c.state] }}">{{ {True:'✗', False:'✓', None:'?'}[c.state] }} Non deve succedere che: {{ c.text | lower }}{% if c.state is none %} <span class="muted">(da controllare tu)</span>{% endif %}</li>
+      <li class="{{ {True:'no', False:'ok', None:'unk'}[c.state] }}">{{ {True:'✗', False:'✓', None:'?'}[c.state] }} Non deve succedere che: {{ c.text | lower }}{% if c.state is none %} <span class="muted">(da controllare tu)</span>{% endif %}{% if c.source %} <span class="muted">· Indicazione {{ c.source.platform_label }}: <a href="{{ c.source.fonte }}" target="_blank" rel="noopener">fonte ufficiale</a></span>{% endif %}</li>
       {% endif %}
     {% endfor %}</ul>
     {% if t.rule %}<p class="muted">Regola «{{ t.rule }}» in <a href="/regole#{{ t.rule }}">Regole di lavoro</a>.</p>{% endif %}

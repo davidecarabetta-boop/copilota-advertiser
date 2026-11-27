@@ -781,9 +781,14 @@ async def tracking_save(request: Request, slug: str):
 
 @app.get("/regole", response_class=HTMLResponse)
 def rules_page(request: Request):
+    from copilota.rules import platform_rules
+
     regole = yaml.safe_load((CONFIG_DIR / "regole.yaml").read_text(encoding="utf-8"))
     return page(request, "rules.html", {"proposte": regole["proposte"],
-                                        "azioni": regole["azioni"]}, nav="regole")
+                                        "azioni": regole["azioni"],
+                                        "piattaforme": platform_rules(),
+                                        "verifica_mesi": (regole.get("piattaforme") or {}).get(
+                                            "verifica_ogni_mesi", 3)}, nav="regole")
 
 
 # ---------- KPI dello specialist ----------

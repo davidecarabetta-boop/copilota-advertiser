@@ -224,7 +224,7 @@ proposte:
       - {id: campagna_lead, testo: "La campagna ottimizza per lead o vendite"}
     non_proporre_se:
       - {id: campagna_spenta, testo: "La campagna non spende"}
-      - {id: in_apprendimento, testo: "La campagna ha ad set in apprendimento o in test: aggiungere annunci li fa ripartire"}
+      - {id: in_apprendimento, testo: "La campagna ha ad set in apprendimento o in test: aggiungere annunci li fa ripartire", piattaforma: meta.modifiche_significative}
     procedura:
       - "Prepara i concept che mancano nella mappa della diversità"
       - "Caricali nella stessa campagna, senza creare nuovi ad set"
@@ -242,7 +242,7 @@ proposte:
       - {id: stanca, testo: "Segnali di stanchezza (soglie.yaml): CTR sceso di almeno il 20% dal suo picco con frequenza o copertura nuova in peggioramento, oppure frequenza a 7 giorni oltre 3"}
       - {id: oltre_7_giorni, testo: "Il concept è attivo da più di 7 giorni"}
     non_proporre_se:
-      - {id: in_apprendimento, testo: "La campagna ha ad set in apprendimento o in test"}
+      - {id: in_apprendimento, testo: "La campagna ha ad set in apprendimento o in test", piattaforma: meta.modifiche_significative}
     procedura:
       - "Prepara una nuova versione dello stesso concept: stesso messaggio, immagine e frase d'attacco nuove"
       - "Caricala nello stesso ad set, accanto alla vecchia"
@@ -265,6 +265,102 @@ proposte:
 # Letta dagli hook PreToolUse (fase 08). Uno strumento di scrittura NON elencato qui è bloccato.
 # Gli strumenti di sola lettura non passano dai controlli.
 # Nomi Meta rilevati dal connettore il 2026-11-22; Google da completare in fase 00b.
+# ---------------------------------------------------------------------------------------------
+# PIATTAFORME: vincoli tecnici ufficiali di Google Ads e Meta (decisione 2026-11-27).
+# Solo apprendimento, volumi minimi, cosa fa ripartire l'algoritmo, requisiti degli asset; solo
+# da documentazione ufficiale, con link e data di verifica. Le best practice entrano solo come
+# regole SearchOn (sopra). Bloccante = i controlli automatici (fase 08) fermano la modifica.
+# Se una regola della piattaforma e una scelta del cliente non vanno d'accordo, decide il
+# senior con il cliente: la scelta va nella config del cliente, con il motivo.
+# Verifica ogni `verifica_ogni_mesi`: oltre, la pagina Regole la segna «da ricontrollare».
+# ---------------------------------------------------------------------------------------------
+piattaforme:
+  verifica_ogni_mesi: 3
+  google:
+    apprendimento_smart_bidding:
+      titolo: Cosa fa partire l'apprendimento dello Smart Bidding
+      regola: >-
+        Lo stato «Apprendimento» parte solo con cambi strutturali: strategia di offerta nuova o
+        riattivata, campagne, gruppi di annunci o keyword aggiunti o tolti dalla strategia,
+        obiettivi di conversione cambiati in modo significativo. Dura al massimo 7 giorni.
+        Budget, target, creatività e targeting non lo fanno partire.
+      copilota: >-
+        Nessun altro cambio strutturale su una campagna in «Apprendimento». I limiti su budget
+        (±20% ogni 7 giorni) e target (±15% ogni 14) restano: per Google sono una regola
+        SearchOn per tenere leggibile il risultato, non un vincolo dell'apprendimento.
+      bloccante: true
+      fonte: https://support.google.com/google-ads/answer/13020501
+      verificata: 2026-11-27
+    tempi_smart_bidding:
+      titolo: Quanto aspettare prima di giudicare e di cambiare di nuovo
+      regola: >-
+        Il rendimento si assesta in 1-2 cicli di conversione. Si giudica su 2 cicli di
+        conversione o 2 settimane (il più lungo dei due), tenendo conto del ritardo delle
+        conversioni. Evitare più cambi di target nello stesso ciclo di conversione.
+      copilota: >-
+        Le verifiche delle modifiche non partono prima di 14 giorni; il raffreddamento del
+        target (14 giorni) va in questa direzione.
+      bloccante: false
+      fonte: https://support.google.com/google-ads/answer/13020501
+      verificata: 2026-11-27
+    volumi_smart_bidding:
+      titolo: Volumi minimi per CPA e ROAS target
+      regola: >-
+        La guida ufficiale attuale non indica un numero minimo di conversioni: consiglia di
+        tenere conto del ritardo delle conversioni e, senza dati storici, di partire da
+        «Massimizza i clic» o CPC manuale per creare i dati.
+      copilota: >-
+        Le soglie di volume in soglie.yaml (15 senza target, 30 con target) sono regole
+        SearchOn da calibrare, non ufficiali.
+      bloccante: false
+      fonte: https://support.google.com/google-ads/answer/6268633
+      verificata: 2026-11-27
+    asset_group_pmax:
+      titolo: Requisiti degli asset group Performance Max
+      regola: >-
+        Titoli: minimo 3, consigliati 11, massimo 15. Titoli lunghi: minimo 1, consigliati 2,
+        massimo 5. Descrizioni: minimo 2, consigliate 4, massimo 5. Immagini: almeno 4
+        orizzontali 1,91:1 e 4 quadrate 1:1, consigliate 2 verticali 4:5, fino a 20. Logo
+        quadrato: 1. Video: consigliato almeno 1 (Google ne genera uno se manca). Dopo una
+        modifica agli asset aspettare 2-3 settimane prima di sostituire quelli che rendono
+        poco.
+      copilota: >-
+        Copertura asset nella diagnosi PMax; nessuna sostituzione di asset prima di 2-3
+        settimane dall'ultima modifica.
+      bloccante: false
+      fonte: https://support.google.com/google-ads/answer/14528220
+      verificata: 2026-11-27
+  meta:
+    fase_apprendimento:
+      titolo: Quando un ad set esce dalla fase di apprendimento
+      regola: >-
+        Di solito dopo circa 50 risultati nella settimana successiva all'ultima modifica
+        significativa. Durante l'apprendimento il rendimento è meno stabile e il CPA più alto:
+        aspettare che finisca prima di modificare l'ad set. Budget realistici, niente cambi di
+        budget frequenti. Se non arriva a 50, lo stato diventa «Apprendimento limitato».
+      copilota: >-
+        Gli ad set in apprendimento sono tra i «Non toccare». Il volume minimo per campagna
+        (30 al mese in soglie.yaml) è più basso: è un segnale SearchOn, non il criterio di
+        uscita dall'apprendimento.
+      bloccante: true
+      fonte: https://www.facebook.com/business/help/112167992830700
+      verificata: 2026-11-27
+    modifiche_significative:
+      titolo: Cosa fa ripartire l'apprendimento di un ad set
+      regola: >-
+        Sempre: qualsiasi modifica a targetizzazione, creatività o evento di ottimizzazione,
+        una nuova inserzione nell'ad set, una pausa di almeno 7 giorni, un cambio di strategia
+        di offerta. Dipende dall'entità: budget, limite di spesa, offerta massima, costo per
+        risultato o ROAS da raggiungere. Con il budget della campagna Advantage+, cambiare
+        budget o strategia della campagna può far ripartire più ad set.
+      copilota: >-
+        Su un ad set in apprendimento si blocca ogni modifica significativa. Aggiungere
+        creatività è una modifica significativa: le proposte di creatività nuove non partono
+        su ad set in apprendimento. Budget a passi del 20%.
+      bloccante: true
+      fonte: https://www.facebook.com/business/help/316478108955072
+      verificata: 2026-11-27
+
 strumenti_mcp:
   meta:
     ads_update_entity:            # azione decisa in base ai campi modificati

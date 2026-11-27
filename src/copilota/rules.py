@@ -7,6 +7,7 @@ controllare con i dati disponibili restano "da verificare" e si mostrano come ta
 
 import re
 from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
 
 import yaml
@@ -19,8 +20,40 @@ REGIONS = ["lombardia", "veneto", "piemonte", "emilia", "toscana", "lazio", "cam
 
 
 @lru_cache(maxsize=1)
+def _rules() -> dict:
+    return yaml.safe_load((CONFIG_DIR / "regole.yaml").read_text(encoding="utf-8"))
+
+
 def proposals() -> dict:
-    return yaml.safe_load((CONFIG_DIR / "regole.yaml").read_text(encoding="utf-8"))["proposte"]
+    return _rules()["proposte"]
+
+
+PLATFORM_LABEL = {"google": "Google Ads", "meta": "Meta"}
+
+
+def platform_rules(today: date | None = None) -> list[dict]:
+    """Vincoli tecnici ufficiali delle piattaforme (regole.yaml → piattaforme), con lo stato
+    della verifica: «da ricontrollare» se l'ultima è più vecchia di `verifica_ogni_mesi`."""
+    cfg = _rules().get("piattaforme") or {}
+    months = cfg.get("verifica_ogni_mesi", 3)
+    today = today or date.today()
+    out = []
+    for platform in ("google", "meta"):
+        for key, r in (cfg.get(platform) or {}).items():
+            checked = r.get("verificata")
+            age = ((today.year - checked.year) * 12 + today.month - checked.month
+                   - (today.day < checked.day)) if checked else None
+            out.append({**r, "key": f"{platform}.{key}", "platform": platform,
+                        "platform_label": PLATFORM_LABEL[platform],
+                        "stale": age is None or age >= months})
+    return out
+
+
+def platform_rule(ref: str | None) -> dict | None:
+    """La regola della piattaforma citata da una condizione (es. meta.modifiche_significative)."""
+    if not ref:
+        return None
+    return next((r for r in platform_rules() if r["key"] == ref), None)
 
 
 @dataclass
@@ -28,6 +61,7 @@ class Condition:
     text: str
     state: bool | None  # True soddisfatta, False no, None non verificabile coi dati
     exclusion: bool = False  # True se viene da non_proporre_se
+    source: dict | None = None  # regola ufficiale della piattaforma da cui viene, se c'è
 
 
 def evaluate(key: str, values: dict[str, bool | None]) -> tuple[bool, list[Condition]]:
@@ -37,8 +71,10 @@ def evaluate(key: str, values: dict[str, bool | None]) -> tuple[bool, list[Condi
     Un'esclusione non verificabile (None) non blocca ma resta in vista come "da verificare".
     """
     p = proposals()[key]
-    conds = [Condition(c["testo"], values.get(c["id"])) for c in p["proponi_se"]]
-    conds += [Condition(c["testo"], values.get(c["id"]), True) for c in p["non_proporre_se"]]
+    conds = [Condition(c["testo"], values.get(c["id"]), False,
+                       platform_rule(c.get("piattaforma"))) for c in p["proponi_se"]]
+    conds += [Condition(c["testo"], values.get(c["id"]), True,
+                        platform_rule(c.get("piattaforma"))) for c in p["non_proporre_se"]]
     ok = (all(c.state is True for c in conds if not c.exclusion)
           and not any(c.state is True for c in conds if c.exclusion))
     return ok, conds

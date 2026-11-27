@@ -18,6 +18,20 @@
   </ul>
 </section>
 
+<section class="card" id="piattaforme">
+  <h3>Vincoli tecnici delle piattaforme</h3>
+  <p class="muted">Dalla documentazione ufficiale di Google Ads e Meta, con il link e la data di verifica. Si ricontrollano ogni {{ verifica_mesi }} mesi. Bloccante = i controlli automatici fermano la modifica. Se una regola della piattaforma e una scelta del cliente non vanno d'accordo, decide il senior con il cliente.</p>
+  {% for plat in ['google', 'meta'] %}
+  <h4 style="margin-top:12px">{{ 'Google Ads' if plat == 'google' else 'Meta' }}</h4>
+  <ul class="plain">{% for r in piattaforme if r.platform == plat %}
+    <li id="{{ r.key }}"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline"><b>{{ r.titolo }}</b>{% if r.bloccante %}<span class="badge critico">Bloccante</span>{% endif %}{% if r.stale %}<span class="badge attenzione">Da ricontrollare</span>{% endif %}</div>
+      <p>{{ r.regola }}</p>
+      <p class="muted">Nel Copilota: {{ r.copilota }}</p>
+      <p class="subtle"><a href="{{ r.fonte }}" target="_blank" rel="noopener">Fonte ufficiale</a> · verificata il {{ r.verificata.strftime('%d/%m/%Y') if r.verificata else '—' }}</p></li>
+  {% endfor %}</ul>
+  {% endfor %}
+</section>
+
 {% for key, p in proposte.items() %}
 <section class="card rule" id="{{ key }}">
   <div class="meta" style="display:flex;gap:6px;flex-wrap:wrap">
