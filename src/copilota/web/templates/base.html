@@ -113,6 +113,14 @@ code,.mono{font-family:var(--f-mono);font-size:.85em}
 .list{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .list .group{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px 10px;font-weight:600}
 .list .group .counts{display:flex;gap:10px;font-size:13px;font-weight:400;color:var(--muted)}
+.list .group.client{background:var(--sunk);border-bottom:1px solid var(--line);padding:14px 20px;flex-wrap:wrap}
+.list .group.client + .row{border-top:0}
+.list .group.client .cname{font-size:18px;font-weight:700;letter-spacing:.01em}
+.list .group.client .left{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.client-links{display:flex;gap:6px;flex-wrap:wrap}
+.client-links a{font-size:13px;font-weight:500;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);text-decoration:none}
+.client-links a:hover{border-color:var(--faint)}
+.client-links a.primary{background:var(--action);color:var(--on-action);border-color:var(--action)}
 .list .group .counts span{display:inline-flex;align-items:center;gap:4px}
 .row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;width:100%;padding:12px 20px;border-top:1px solid var(--line);cursor:pointer}
 .row:hover{background:var(--sunk)}
@@ -211,11 +219,19 @@ ul.conds li.ok{color:var(--ok)} ul.conds li.no{color:var(--crit)} ul.conds li.un
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
         Da fare oggi · tutti i clienti</a>
     </nav>
-    {% if nav_clients %}
+    {% if nav_clients and not slug %}
+    <nav class="nav" aria-label="I tuoi clienti">
+      <h2>I tuoi clienti</h2>
+      {% for s, label in nav_clients %}
+      <a href="/c/{{ s }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/><circle cx="12" cy="10" r="2.6"/><path d="M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3"/></svg>
+        {{ label }}{% if nav_client_counts and nav_client_counts.get(s) is not none %}<span class="n">{{ nav_client_counts[s] }}</span>{% endif %}</a>
+      {% endfor %}
+    </nav>
+    {% elif nav_clients %}
     <form class="picker" method="get" action="/">
       <span>Cliente</span>
       <select name="c" aria-label="Cliente" onchange="location.href='/c/'+this.value">
-        {% if not slug %}<option value="" selected disabled>Scegli un cliente</option>{% endif %}
         {% for s, label in nav_clients %}<option value="{{ s }}" {% if s == slug %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
     </form>

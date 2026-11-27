@@ -413,7 +413,9 @@ def _data_dates(source) -> str:
 
 
 def nav_context(slug: str | None, board: dict | None = None) -> dict:
-    ctx: dict = {"nav_clients": [(s, client_label(s)) for s in clients()]}
+    found = clients()  # i dati di prova restano fuori se ci sono clienti veri
+    ctx: dict = {"nav_clients": [(s, client_label(s))
+                                 for s in ([x for x in found if x != "sample"] or found)]}
     if not slug:
         return ctx
     board = board or client_board(slug)
@@ -472,8 +474,10 @@ def all_boards(as_of: date | None = None) -> dict:
 def today_page(request: Request, cliente: str = "", account: str = "", item: str = "",
                msg: str | None = None):
     board = all_boards()  # il filtro dell'elenco scrive "account" nell'indirizzo
+    counts = {c["slug"]: c["board"]["stats"]["open"] for c in board["clients"]}
     return page(request, "today.html", {"board": board, "cliente": cliente or account, "item": item,
-                                        "msg": msg, "back": "/oggi"}, nav="oggi")
+                                        "msg": msg, "back": "/oggi",
+                                        "nav_client_counts": counts}, nav="oggi")
 
 
 @app.get("/c/{slug}", response_class=HTMLResponse)

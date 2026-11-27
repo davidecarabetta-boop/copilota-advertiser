@@ -54,6 +54,9 @@ def test_all_clients_page(client, tmp_path):
     assert 'data-group-account="demo"' in page_ and 'data-group-account="altro"' in page_
     assert 'data-uid="demo-' in page_ and 'data-uid="altro-' in page_  # uid unici tra clienti
     assert "Esiti delle modifiche" in page_
+    # i clienti si aprono in un clic: barra del cliente e elenco nella barra laterale
+    assert 'href="/c/altro">Apri il cliente' in page_.replace('class="primary" ', '')
+    assert "I tuoi clienti" in page_ and '<a href="/c/demo">' in page_
 
 
 def test_unknown_client_404(client):

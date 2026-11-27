@@ -46,7 +46,9 @@
 <div class="board">
   <div class="list" id="list">
     {% for c in board.clients %}
-    <div class="group" data-group-account="{{ c.slug }}"><span>{{ c.label }} <span class="subtle">· <a href="/c/{{ c.slug }}">apri il cliente</a></span></span>
+    <div class="group client" data-group-account="{{ c.slug }}">
+      <span class="left"><span class="cname">{{ c.label }}</span>
+        <span class="client-links"><a class="primary" href="/c/{{ c.slug }}">Apri il cliente →</a><a href="/c/{{ c.slug }}/scheda">Scheda</a><a href="/c/{{ c.slug }}/brief">Brief</a><a href="/c/{{ c.slug }}/campagne">Campagne</a></span></span>
       <span class="counts"><span><span class="sev critico"></span><span data-n="critico">0</span></span><span><span class="sev attenzione"></span><span data-n="attenzione">0</span></span><span><span class="sev info"></span><span data-n="info">0</span></span></span></div>
       {% for i in board['items'] if i.slug == c.slug %}
       <button class="row" type="button" data-uid="{{ i.uid }}" data-group="{{ i.group }}" data-account="{{ c.slug }}" data-brief="{{ ('copilota' if i.label.id == 'copilota' else i.client ~ ':' ~ i.label.id) if i.label else '' }}" data-sev="{{ i.sev }}" aria-selected="false">
