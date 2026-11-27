@@ -44,6 +44,18 @@ def test_pages_render(client):
     assert c.get("/a/demo/nessuno").status_code == 404
 
 
+def test_all_clients_page(client, tmp_path):
+    c, _ = client
+    shutil.copytree(SAMPLE_DIR, tmp_path / "altro")
+    r = c.get("/", follow_redirects=False)
+    assert r.headers["location"] == "/oggi"
+    page_ = c.get("/oggi").text
+    assert "Da fare oggi" in page_ and "su 2 clienti" in page_
+    assert 'data-group-account="demo"' in page_ and 'data-group-account="altro"' in page_
+    assert 'data-uid="demo-' in page_ and 'data-uid="altro-' in page_  # uid unici tra clienti
+    assert "Esiti delle modifiche" in page_
+
+
 def test_unknown_client_404(client):
     c, _ = client
     assert c.get("/c/nessuno").status_code == 404
@@ -127,3 +139,27 @@ def test_register_actions(client):
     assert "Modifica appena fatta" in page
     assert c.post("/a/demo/act_1000000002/registro/T-1",
                   data={"action": "approva"}).status_code == 404  # altro account
+
+
+def test_outcome_shown_when_check_is_due(client):
+    """Modifica applicata da più dei giorni di verifica: esito calcolato, risultato precompilato."""
+    from datetime import date
+
+    from copilota import register
+
+    c, folder = client
+    register.add(folder, {
+        "id": "E-1", "created": date(2026, 11, 1), "account_id": "1000000001",
+        "platform": "google", "campaign_id": "g2", "campaign_name": "PMax", "kind": "modifica",
+        "title": "Budget PMax +20%", "why": "perde quota per budget", "expected": "",
+        "decides": "Advertiser", "status": "applicata", "decided": date(2026, 11, 7),
+        "applied": date(2026, 11, 7), "check_after_days": 7, "until": None, "baseline": "",
+        "result": "", "note": ""})
+    page_ = c.get("/c/demo").text
+    assert "Esito calcolato" in page_ and "Resto dell&#39;account" in page_
+    assert re.search(r'name="result"[^>]*value="(Ha funzionato|Peggiorato|Nessun effetto|'
+                     r'Non giudicabile)\. Conversioni', page_)
+    # chiusa la verifica, l'esito resta tra gli "Esiti delle modifiche"
+    c.post("/a/demo/1000000001/registro/E-1", data={"action": "verificata", "result": "ok"})
+    page_ = c.get("/c/demo").text
+    assert 'data-group="esito"' in page_ and "Esito calcolato" in page_

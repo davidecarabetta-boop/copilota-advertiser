@@ -199,10 +199,16 @@ ul.conds li.ok{color:var(--ok)} ul.conds li.no{color:var(--crit)} ul.conds li.un
 <div class="shell">
   <aside class="side" aria-label="Navigazione">
     <a class="brand" href="/"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></span>Copilota Advertiser</a>
+    <nav class="nav" aria-label="Tutti i clienti">
+      <a href="/oggi" {% if nav == 'oggi' %}aria-current="page"{% endif %}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        Da fare oggi · tutti i clienti</a>
+    </nav>
     {% if nav_clients %}
     <form class="picker" method="get" action="/">
       <span>Cliente</span>
       <select name="c" aria-label="Cliente" onchange="location.href='/c/'+this.value">
+        {% if not slug %}<option value="" selected disabled>Scegli un cliente</option>{% endif %}
         {% for s, label in nav_clients %}<option value="{{ s }}" {% if s == slug %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
     </form>

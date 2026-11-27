@@ -5,6 +5,7 @@ Portare in produzione il mockup (`docs/mockup.html`) con i dati veri, **senza sc
 
 ## Attività
 - App FastAPI con login Google Workspace; ogni advertiser vede solo gli account assegnati, il senior vede tutto.
+- Pagina di partenza **"Da fare oggi · tutti i clienti"** (`/oggi`, `today.html`): le attività di tutti i clienti dell'advertiser in un elenco solo, con la stessa scheda di dettaglio della pagina "Da fare" del cliente. Prima i clienti bloccati e quelli con più cose urgenti che toccano all'advertiser; filtro per cliente; riquadri Aperte, Tocca a te, Da far decidere, In corso, Esiti delle modifiche. Con il login conterrà solo i clienti assegnati.
 - Schede come nel mockup: Cosa fare oggi, Segnali, Google Ads, Meta Ads, Creatività, Misurazione, Regole di modifica.
 - Azioni disponibili in questa fase:
   - segna come fatta / scartata (con motivo);

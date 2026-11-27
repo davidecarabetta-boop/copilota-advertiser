@@ -42,8 +42,29 @@
   {{ conditions(t) }}
 {% endmacro %}
 
+{# Esito calcolato di una modifica: prima e dopo sulla campagna, accanto al resto dell'account #}
+{% macro outcome_box(o) %}
+  <div class="sec">
+    <h3>Esito calcolato</h3>
+    <p><span class="badge {{ o.sev }}">{{ o.label }}</span> {{ o.meaning }}</p>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th></th><th class="num">Conversioni prima</th><th class="num">dopo</th><th class="num">Var.</th><th class="num">Costo per conv. prima</th><th class="num">dopo</th><th class="num">Var.</th></tr></thead>
+    <tbody>
+    {% for name, x in [('Questa campagna', o.obj), ("Resto dell'account", o.rest)] %}
+      <tr><td>{{ name }}</td>
+        <td class="num">{{ '%.0f' % x.before.conv }}</td><td class="num">{{ '%.0f' % x.after.conv }}</td>
+        <td class="num">{{ ('%+.0f%%' % x.d_conv) if x.d_conv is not none else '—' }}</td>
+        <td class="num">{{ ('%.2f €' % x.before.cpa).replace('.', ',') if x.before.cpa else '—' }}</td><td class="num">{{ ('%.2f €' % x.after.cpa).replace('.', ',') if x.after.cpa else '—' }}</td>
+        <td class="num">{{ ('%+.0f%%' % x.d_cpa) if x.d_cpa is not none else '—' }}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  <p class="subtle">Prima: dal {{ o.before[0].strftime('%d/%m') }} al {{ o.before[1].strftime('%d/%m') }} · dopo: dal {{ o.after[0].strftime('%d/%m') }} al {{ o.after[1].strftime('%d/%m') }}. Dice cosa è successo dopo la modifica, non prova che sia merito suo: per quello serve un test.</p>
+{% endmacro %}
+
 {# Scheda di dettaglio di una proposta del registro #}
-{% macro entry_detail(e, crumb, sev, al) %}
+{% macro entry_detail(e, crumb, sev, al, s=none) %}
+  {% set sl = s or slug %}
   {% set ACT = {'approva': 'Approva', 'scarta': 'Scarta', 'applicata': "L'ho applicata", 'fatta': "Fatto", 'verificata': 'Chiudi con il risultato'} %}
   {% set days = e.days %}
   <div class="top"><span class="badge {{ sev }}">{{ sev_label(sev) }}</span><span>{% if e.pipeline %}{{ e.pipeline }} · passo {{ e.step }} · {% endif %}{% if e.executor %}Esegue: {{ e.executor }} · {% endif %}Decide: {{ e.decides }} · {{ e.label }}</span></div>
@@ -51,11 +72,13 @@
   <p class="crumb">{{ crumb }} <span class="mono">{{ e.campaign_id | replace('|', ' · ') }}</span></p>
   {% if e.waits %}<p class="note">Aspetta {{ 'il passo' if e.waits | length == 1 else 'i passi' }}: {% for w in e.waits %}{{ w.step or '' }} «{{ w.title }}»{{ '; ' if not loop.last }}{% endfor %}.</p>
   {% elif e.after %}<p class="note">Si fa dal {{ e.after.strftime('%d/%m') }}.</p>{% endif %}
-  {% if e.pipeline %}<p><a href="/c/{{ slug }}/brief?id={{ e.pipeline }}">Vedi il brief e tutta la pipeline</a></p>{% endif %}
+  {% if e.pipeline %}<p><a href="/c/{{ sl }}/brief?id={{ e.pipeline }}">Vedi il brief e tutta la pipeline</a></p>{% endif %}
   {% if e.actions and not al %}
-  <form method="post" action="/a/{{ slug }}/{{ e.account_id }}/registro/{{ e.id }}" class="form-row">
+  {% if e.outcome %}{{ outcome_box(e.outcome) }}{% endif %}
+  <form method="post" action="/a/{{ sl }}/{{ e.account_id }}/registro/{{ e.id }}" class="form-row">
+    {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
     <label>Nota <input name="note" placeholder="facoltativa: chi ha deciso, cosa hai fatto"></label>
-    {% if 'verificata' in e.actions %}<label>Risultato <input name="result" placeholder="es. CPA da 23,8 a 20,1 €" required></label>{% endif %}
+    {% if 'verificata' in e.actions %}<label>Risultato <input name="result" placeholder="es. CPA da 23,8 a 20,1 €" value="{{ e.outcome.result if e.outcome else '' }}" required></label>{% endif %}
     <div class="buttons">{% for a in e.actions %}<button class="btn {{ 'primary' if loop.first else '' }}" name="action" value="{{ a }}">{{ ACT[a] }}</button>{% endfor %}</div>
   </form>
   {% endif %}
@@ -97,6 +120,7 @@
   {% if e.expected %}<div class="sec"><h3>Cosa ci aspettiamo</h3><p>{{ e.expected }}</p></div>{% endif %}
   <div class="sec"><h3>Quando si guarda il risultato</h3><p>{% if e.check %}Dal {{ e.check.strftime('%d/%m') }}, confrontando con i numeri di partenza.{% elif e.check_after_days %}{{ e.check_after_days }} giorni dopo averla applicata, confrontando con i numeri di partenza.{% else %}Non previsto.{% endif %}</p></div>
   {% if e.decided or e.applied %}<p class="muted">{% if e.decided %}Decisa il {{ e.decided.strftime('%d/%m') }}{% endif %}{% if e.applied %} · applicata il {{ e.applied.strftime('%d/%m') }}{% endif %}</p>{% endif %}
+  {% if e.outcome and not e.actions %}{{ outcome_box(e.outcome) }}{% endif %}
   {% if e.result %}<div class="sec"><h3>Risultato</h3><p>{{ e.result }}</p></div>{% endif %}
   {% if e.note %}<div class="sec"><h3>Note</h3><p>{{ e.note }}</p></div>{% endif %}
 {% endmacro %}

@@ -3,7 +3,7 @@
 {% block title %}Da fare · {{ client }} · Copilota Advertiser{% endblock %}
 {% block body %}
 {% set st = board.stats %}
-{% set GROUP_TXT = {'mine': 'Tocca a te', 'decide': 'Da far decidere', 'hold': 'Non toccare', 'later': 'Dopo il blocco'} %}
+{% set GROUP_TXT = {'mine': 'Tocca a te', 'decide': 'Da far decidere', 'hold': 'Non toccare', 'later': 'Dopo il blocco', 'esito': 'Esito'} %}
 
 <header class="page-head">
   <div>
@@ -32,6 +32,7 @@
   <button class="tile" type="button" data-tile="mine" aria-pressed="false"><span><span class="sev critico"></span>Tocca a te</span><b data-count="mine">{{ st.mine }}</b></button>
   <button class="tile" type="button" data-tile="decide" aria-pressed="false"><span><span class="sev attenzione"></span>Da far decidere</span><b data-count="decide">{{ st.decide }}</b></button>
   <button class="tile" type="button" data-tile="hold" aria-pressed="false"><span><span class="sev info"></span>In corso, non toccare</span><b data-count="hold">{{ st.hold }}</b></button>
+  <button class="tile" type="button" data-tile="esito" aria-pressed="false"><span>Esiti delle modifiche</span><b data-count="esito">{{ st.esito }}</b></button>
   <div class="tile static"><span>Account senza attività</span><b>{{ st.quiet }}<small> di {{ st.accounts }}</small></b></div>
 </div>
 

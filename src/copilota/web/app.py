@@ -20,7 +20,7 @@ from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from copilota import apply, brief, creative_review, profile, register
+from copilota import apply, brief, creative_review, outcome, profile, register
 from copilota.campaigns import campaign_quality, judge, read_kpis, volume_check
 from copilota.config import CONFIG_DIR, load_thresholds
 from copilota.creative import analyze_account
@@ -275,8 +275,10 @@ def client_board(slug: str, as_of: date | None = None) -> dict:
     source = CsvSource(client_dir(slug))
     view = AsOfSource(source, as_of) if as_of else source
     today = as_of or date.today()
+    log_all = _safe(view, "change_log")
     accounts, items, blocked = [], [], []
     for a in source.read("accounts"):
+        th = load_thresholds(a["client"])
         ev = evaluate(view, a, as_of)
         plan, todo = ev["plan"], ev["todo"]
         acc = a["account_id"]
@@ -287,9 +289,10 @@ def client_board(slug: str, as_of: date | None = None) -> dict:
         def add(group: str, who: str, kind: str, obj, sev: str, uid: str, sub: str,
                 right: str, a=a) -> None:
             items.append({"uid": uid, "group": group, "who": who, "kind": kind, "obj": obj,
-                          "sev": sev, "a": a, "sub": sub, "right": right})
+                          "sev": sev, "a": a, "sub": sub, "right": right, "slug": slug,
+                          "client": client_label(slug)})
 
-        def add_x(x: dict, group: str, who: str, n: int, acc=acc, a=a) -> None:
+        def add_x(x: dict, group: str, who: str, n: int, acc=acc, a=a, th=th) -> None:
             if "task" in x:
                 t = x["task"]
                 add(group, who, "task", t, SEV_OF_PRIORITY.get(t.priority, "info"),
@@ -310,6 +313,8 @@ def client_board(slug: str, as_of: date | None = None) -> dict:
                          f"{days} {'giorno' if days == 1 else 'giorni'}")
                 sub = f"{PLATFORM_LABEL[a['platform']]} · {e['campaign_name']}"
                 e["apply"] = apply.build(e, client_label(slug), a["name"])
+                if e["is_due"]:  # esito calcolato, da confermare chiudendo la verifica
+                    e["outcome"] = outcome.evaluate(view, e, th, log_all)
                 if e["pipeline"]:
                     sub = f"{e['pipeline']} · passo {e['step']} · " + sub
                 add(group, who, "entry", e, sev, _uid("r", e["id"]), sub, right)
@@ -325,12 +330,21 @@ def client_board(slug: str, as_of: date | None = None) -> dict:
                     add_x(x, "decide", who, n)
             for n, e in enumerate(todo["later"]):
                 add_x({"entry": e}, "later", e.get("who") or "Tu", n)
+        # esiti delle modifiche già verificate: cosa è successo dopo
+        for e in todo["closed"]:
+            if e["kind"] == "modifica" and e["status"] == "verificata":
+                e["outcome"] = outcome.evaluate(view, e, th, log_all)
+                verdict = e["outcome"]["label"] if e["outcome"] else "Verificata"
+                add("esito", "", "entry", e,
+                    "critico" if e["outcome"] and e["outcome"]["verdict"] == "bad" else "info",
+                    _uid("r", e["id"]), f"{PLATFORM_LABEL[a['platform']]} · "
+                    f"{e['campaign_name']}", verdict)
         for n, h in enumerate(todo["hold"]):
             add("hold", "", "hold", h, "info", _uid("h", acc, str(n)),
                 f"{PLATFORM_LABEL[a['platform']]} · {a['name']}",
                 f"fino al {h['until']:%d/%m}" if h["until"] else "in corso")
     sev_rank = {"critico": 0, "attenzione": 1, "info": 2}
-    group_rank = {"mine": 0, "decide": 1, "later": 2, "hold": 3}
+    group_rank = {"mine": 0, "decide": 1, "later": 2, "hold": 3, "esito": 4}
     order = {a["a"]["account_id"]: i for i, a in enumerate(accounts)}
     items.sort(key=lambda i: (order[i["a"]["account_id"]], group_rank[i["group"]],
                               sev_rank[i["sev"]]))
@@ -341,6 +355,7 @@ def client_board(slug: str, as_of: date | None = None) -> dict:
                       "mine": sum(i["group"] == "mine" for i in items),
                       "decide": sum(i["group"] == "decide" for i in items),
                       "hold": sum(i["group"] in ("hold", "later") for i in items),
+                      "esito": sum(i["group"] == "esito" for i in items),
                       "quiet": len(accounts) - len(busy), "accounts": len(accounts)}}
 
 
@@ -376,11 +391,45 @@ def page(request: Request, template: str, ctx: dict, nav: str | None = None,
 
 @app.get("/")
 def home():
-    found = clients()
-    if not found:
+    if not clients():
         return HTMLResponse("<p>Nessun cliente in data/.</p>")
-    first = next((s for s in found if s != "sample"), found[0])
-    return RedirectResponse(f"/c/{first}", status_code=303)
+    return RedirectResponse("/oggi", status_code=303)
+
+
+def all_boards(as_of: date | None = None) -> dict:
+    """Il lavoro di tutti i clienti in un elenco unico: l'advertiser parte da qui.
+
+    I dati di prova (sample) restano fuori se ci sono clienti veri.
+    """
+    found = clients()
+    slugs = [s for s in found if s != "sample"] or found
+    boards = [(s, client_board(s, as_of)) for s in slugs]
+
+    def urgency(b: dict) -> tuple:  # prima i clienti bloccati, poi chi ha più cose urgenti
+        mine = [i for i in b["items"] if i["group"] == "mine"]
+        return (-len(b["blocked"]), -sum(i["sev"] == "critico" for i in mine), -len(mine),
+                -b["stats"]["open"])
+
+    boards.sort(key=lambda sb: urgency(sb[1]))
+    items = []
+    for s, b in boards:
+        for i in b["items"]:
+            items.append({**i, "uid": f"{s}-{i['uid']}"})
+    keys = ("open", "mine", "decide", "hold", "esito")
+    stats = {k: sum(b["stats"][k] for _, b in boards) for k in keys}
+    stats["quiet"] = sum(b["stats"]["open"] == 0 for _, b in boards)
+    stats["clients"] = len(boards)
+    return {"clients": [{"slug": s, "label": client_label(s), "board": b} for s, b in boards],
+            "items": items, "stats": stats,
+            "blocked": [{**x, "client": client_label(s)} for s, b in boards for x in b["blocked"]]}
+
+
+@app.get("/oggi", response_class=HTMLResponse)
+def today_page(request: Request, cliente: str = "", account: str = "", item: str = "",
+               msg: str | None = None):
+    board = all_boards()  # il filtro dell'elenco scrive "account" nell'indirizzo
+    return page(request, "today.html", {"board": board, "cliente": cliente or account, "item": item,
+                                        "msg": msg, "back": "/oggi"}, nav="oggi")
 
 
 @app.get("/c/{slug}", response_class=HTMLResponse)
@@ -513,7 +562,7 @@ def account_redirect(slug: str, account_id: str, tab: str = "oggi", al: str | No
 
 @app.post("/a/{slug}/{account_id}/registro/{entry_id}")
 def register_action(slug: str, account_id: str, entry_id: str, action: str = Form(...),
-                    note: str = Form(""), result: str = Form("")):
+                    note: str = Form(""), result: str = Form(""), back: str = Form("")):
     """Decisione o avanzamento di una voce del registro. Non scrive sulle piattaforme."""
     folder = client_dir(slug)
     if action not in register.AZIONI:
@@ -530,6 +579,9 @@ def register_action(slug: str, account_id: str, entry_id: str, action: str = For
             msg = f"«{e['title']}»: {register.STATO_LABEL[e['status']].lower()}"
         except ValueError as err:
             msg = str(err)
+    if back == "/oggi":  # torna all'elenco di tutti i clienti
+        return RedirectResponse(f"/oggi?item={slug}-{_uid('r', entry_id)}&msg={quote(msg)}",
+                                status_code=303)
     return RedirectResponse(f"/c/{slug}?item={_uid('r', entry_id)}&msg={quote(msg)}",
                             status_code=303)
 

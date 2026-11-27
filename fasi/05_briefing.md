@@ -18,20 +18,19 @@ Trasformare `findings_daily` nella to-do dell'advertiser: poche attività, ordin
 ## Esito delle attività fatte
 Ogni attività fatta torna all'advertiser con il suo risultato. Così il briefing smette di essere una lista di ordini e l'advertiser impara cosa funziona.
 
-- **Cosa ci si aspetta**: ogni finding dichiara la `metrica_attesa` (es. spesa, CPA, CTR, tasso di conversione, ricerche brand) e la direzione attesa (su / giù / stabile). Senza metrica attesa l'attività non entra nel briefing.
-- **Quando si controlla**: dopo i giorni di `soglie.yaml → esito.giorni_controllo` per leva, mai prima della fine del raffreddamento e dell'apprendimento. Fino ad allora l'attività è "in osservazione" e compare in "Da non toccare".
-- **Come si confronta**: stessi giorni prima e dopo la modifica, sull'oggetto modificato e, accanto, sul resto dell'account. Se è cambiato tutto l'account allo stesso modo, il merito non è della modifica.
+- **Quando si controlla**: dopo i giorni di verifica della voce del registro (`check_after_days`), contati dalla data in cui la modifica è stata applicata. Fino ad allora la campagna è tra le cose da non toccare ("Modifica appena fatta").
+- **Come si confronta** (`copilota.outcome`): gli stessi giorni prima e dopo la data di applicazione, sulla campagna modificata e, accanto, sul resto dell'account. Si guardano conversioni e costo per conversione. Se è cambiato tutto l'account allo stesso modo, il merito non è della modifica: conta la differenza con il resto dell'account. Soglie in `soglie.yaml → esito`.
 - **Esiti possibili**:
-  - *ha funzionato*: la metrica attesa è andata nella direzione giusta oltre la soglia, e più del resto dell'account;
+  - *ha funzionato*: rispetto al resto dell'account, più conversioni senza costo per conversione peggiore, o costo per conversione più basso senza perdere conversioni (oltre il 10%);
   - *nessun effetto*: variazione sotto soglia;
-  - *peggiorato*: direzione opposta oltre la soglia. Nasce un'attività nuova: valutare con il senior se annullare;
-  - *non giudicabile*: volumi sotto il minimo, altre modifiche sullo stesso oggetto nel periodo, test in corso, stagionalità forte. Si dice perché.
+  - *peggiorato*: il contrario, oltre la stessa soglia. Il testo chiede di valutare con chi ha deciso se tornare indietro;
+  - *non giudicabile*: meno di 30 conversioni prima o dopo, meno di metà dei giorni di dati dopo la modifica, un'altra modifica sulla stessa campagna nel periodo. Si dice perché.
 - **Testo per l'advertiser**: cosa hai fatto, cosa è cambiato (con i numeri del finding), cosa vuol dire, prossimo passo. Esempio: "Il 3 novembre hai abbassato il target CPA di Moto B2C da 45 a 40 €. Nei 14 giorni dopo la spesa è salita del 18% e il CPA è rimasto stabile. Ha funzionato: il target era troppo alto. Prossimo passo: niente, lascia lavorare la campagna."
 - **Onestà**: prima/dopo non è una prova di incrementalità. Il testo dice "dopo la modifica", mai "grazie alla modifica". Per una prova vera serve un test (fase 04b).
-- **Per il senior**: quota di esiti *peggiorato* e *nessun effetto* per tipo di azione. Un'azione che non funziona quasi mai va rivista in `regole.yaml` o nelle soglie.
+- **Per il senior** (non ancora fatto): quota di esiti *peggiorato* e *nessun effetto* per tipo di azione. Un'azione che non funziona quasi mai va rivista in `regole.yaml` o nelle soglie.
 
 ## Output
-Tabella `tasks` (stato: aperta, fatta, scartata, in attesa del senior, in osservazione) con lo storico. Le azioni dell'advertiser vengono registrate. Tabella `task_outcomes`: attività, metrica attesa, valori prima/dopo sull'oggetto e sul resto dell'account, esito, motivo se non giudicabile.
+Tabella `tasks` (stato: aperta, fatta, scartata, in attesa del senior) con lo storico. Le azioni dell'advertiser vengono registrate. L'esito vive nel registro (`change_log`): alla data di verifica la voce mostra l'esito calcolato e precompila il risultato, che l'advertiser conferma chiudendo la verifica. Le voci verificate restano visibili in "Esiti delle modifiche".
 
 ## Fatto quando
 - Per 2 settimane gli advertiser dei clienti pilota lavorano dal briefing e il senior non trova istruzioni sbagliate.
