@@ -162,8 +162,15 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
     ctx = _Ctx(source, today)
     steps = _Steps(brief, ctx)
     line = brief["linea"]
-    start = date.fromisoformat(str(brief["periodo"]["dal"]))
-    end = date.fromisoformat(str(brief["periodo"]["al"]))
+    lab = label(brief)
+    promo = lab["kind"] == "promo"
+    name = lab["text"]  # es. "Black Friday": entra nei titoli dei passi
+    per = brief.get("periodo") or {}
+    # un brief generale non ha una fine; se non dice da quando, si parte da oggi
+    start = date.fromisoformat(str(per["dal"])) if per.get("dal") else today
+    end = lab["until"] if promo else None
+    if promo and end is None:
+        raise ValueError("Un brief promo ha bisogno di periodo.al")
     platforms = sorted({r["piattaforma"] for r in brief.get("richieste", [])})
     prereq: list[Outcome] = []
     mat = brief.get("materiali_claude") or {}
@@ -172,13 +179,15 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
     missing = [p for p in platforms if (p, line) not in ctx.kpis]
     if missing:
         prereq.append(Outcome("attenzione", f"Mancano i KPI {line} dello specialist",
-                              ["Senza KPI a fine promo non si può dire se è andata bene: "
-                               "si vedrebbero solo i lead, non quanto costano quelli buoni."],
+                              [("Senza KPI a fine promo non si può dire se è andata bene: "
+                                if promo else "Senza KPI non si può dire se il lavoro funziona: ")
+                               + "si vedrebbero solo i lead, non quanto costano quelli buoni."],
                               "Primo passo: lo specialist fissa costo per lead in trattativa e "
                               "per contratto."))
         steps.add("kpi", title=f"Fissa i KPI {line} per "
                   f"{' e '.join({'google': 'Google', 'meta': 'Meta'}[m] for m in missing)}",
-                  why="Servono per giudicare la promo e le campagne a fine periodo.",
+                  why=("Servono per giudicare la promo e le campagne a fine periodo." if promo
+                       else "Servono per giudicare le campagne e il risultato del brief."),
                   executor="Specialist", decides="Specialist", kind="decisione",
                   platform=missing[0])
     for a in ctx.accounts:
@@ -187,24 +196,33 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
         for c in ctx.checks[a["account_id"]]:
             if c.status is Status.RED and c.blocking:
                 prereq.append(Outcome("non_ora", f"{a['name']} è bloccato", [c.detail],
-                                      "Finché il ticket non è chiuso, niente promo qui."))
+                                      "Finché il ticket non è chiuso, niente "
+                                      + ("promo" if promo else "modifiche") + " qui."))
             elif c.status is Status.RED and c.name == "Conversione di ottimizzazione":
                 prereq.append(Outcome(
                     "attenzione", f"{a['name']}: la piattaforma non sa quali lead sono buoni",
-                    [c.detail, "Durante la promo il volume sale: senza questo segnale "
-                     "l'algoritmo cerca più lead qualsiasi, non più clienti."],
-                    "Il ticket è già in «Da fare»: va mandato oggi, la promo non lo aspetta."))
-    days = (start - today).days
-    prereq.append(Outcome(
-        "attenzione", f"Mancano {days} giorni all'inizio",
-        [f"La promo va dal {start:%d/%m} al {end:%d/%m} ({(end - start).days + 1} giorni). "
-         "Una campagna nuova impara in circa 7 giorni: metà promo passerebbe a imparare.",
-         "I materiali del cliente arrivano il 25/11: i testi si preparano prima, con i "
-         "segnaposto."],
-        "Si lavora sulle campagne che hanno già i dati."))
+                    [c.detail, ("Durante la promo il volume sale: senza questo segnale "
+                                "l'algoritmo cerca più lead qualsiasi, non più clienti."
+                                if promo else "Senza questo segnale ogni modifica alle "
+                                "campagne ottimizza verso lead qualsiasi, non verso clienti.")],
+                    "Il ticket è già in «Da fare»: "
+                    + ("va mandato oggi, la promo non lo aspetta." if promo
+                       else "va mandato prima di tutto il resto.")))
+    if promo:
+        days = (start - today).days
+        length = (end - start).days + 1
+        prereq.append(Outcome(
+            "attenzione", (f"Mancano {days} giorni all'inizio" if days > 0
+                           else "La promo parte oggi" if days == 0
+                           else f"La promo è iniziata il {start:%d/%m}"),
+            [f"La promo va dal {start:%d/%m} al {end:%d/%m} ({length} giorni). "
+             "Una campagna nuova impara in circa 7 giorni"
+             + (": metà promo passerebbe a imparare." if length <= 21 else "."),
+             "I testi si preparano prima dei materiali del cliente, con i segnaposto."],
+            "Si lavora sulle campagne che hanno già i dati."))
 
     prep_google = steps.add(
-        "prep_google", title=(mat.get("google") or {}).get("titolo", "Testi Black Friday per "
+        "prep_google", title=(mat.get("google") or {}).get("titolo", f"Testi {name} per "
                                                                     "Google"),
         why="Testi pronti prima dell'offerta, con i segnaposto da completare.",
         executor="Claude", decides="Advertiser", kind="preparazione", platform="google",
@@ -234,18 +252,19 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
             block = ctx.block_of(host["campaign_id"], brief["id"])
             why = [f"Ci sono già {len(same)} PMax {line} attive: "
                    + ", ".join(f"«{s['campaign_name'].split('|')[-1]}»" for s in same)
-                   + ". Una terza si dividerebbe gli stessi dati e le stesse ricerche "
+                   + ". Un'altra si dividerebbe gli stessi dati e le stesse ricerche "
                    "(regola: consolidare, non frazionare).",
-                   "Una PMax nuova impara per circa 7 giorni: con 12 giorni di promo, "
-                   "metà se ne va così."]
+                   "Una PMax nuova impara per circa 7 giorni"
+                   + (f": con {(end - start).days + 1} giorni di promo, buona parte se ne va "
+                      "così." if promo else ", ripartendo da zero.")]
             hname = host["campaign_name"].split("|")[-1]
-            proposta = f"Un asset group «Black Friday» dentro «{hname}», che ha già i dati."
+            proposta = f"Un asset group «{name}» dentro «{hname}», che ha già i dati."
             if block:
                 why.append(f"Ma «{host['campaign_name'].split('|')[-1]}» è da non toccare fino "
                            f"al {block['until']:%d/%m}: {block['why']}")
-                proposta += " Durante il blocco serve l'ok del senior; se dice no, su Google la "\
-                            "promo passa dalla Search Pronta consegna."
-                d = steps.add("pmax_ok", title=f"Eccezione al blocco: asset group Black Friday "
+                proposta += " Durante il blocco serve l'ok del senior" + (
+                    "; se dice no, su Google la promo passa dalla Search." if promo else ".")
+                d = steps.add("pmax_ok", title=f"Eccezione al blocco: asset group {name} "
                               f"in «{host['campaign_name'].split('|')[-1]}»?",
                               why=why[-1] + " Un asset group nuovo è una modifica.",
                               expected="Sì: l'offerta entra nella PMax che ha già i dati. No: "
@@ -255,7 +274,7 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
                 deps = [d, prep_google]
             else:
                 deps = [prep_google]
-            steps.add("pmax_ag", title=f"Aggiungi l'asset group Black Friday in "
+            steps.add("pmax_ag", title=f"Aggiungi l'asset group {name} in "
                       f"«{host['campaign_name'].split('|')[-1]}»",
                       why="Testi e immagini dal passo di Claude, offerta dal cliente.",
                       expected="Più impressioni sulle ricerche di offerta, nella campagna che "
@@ -271,7 +290,7 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
                 results.append(Outcome("non_ora", r["cosa"], ["Campagna non trovata nella "
                                        "fotografia."], req=r))
                 continue
-            name = s["campaign_name"].split("|")[-1]
+            cname = s["campaign_name"].split("|")[-1]
             cur, asked = s["budget_daily"] or 0, r["euro_al_giorno"]
             step_eur = round(cur * step_pct / 100)
             q = ctx.q(s["campaign_id"])
@@ -287,23 +306,24 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
                            f"è al massimo +{step_pct}% per volta, poi si guarda il risultato.")
             why.append("Il budget lo decide lo specialist.")
             dec = steps.add(
-                "budget", title=f"Budget Black Friday: «{name}» da {_eur(cur)} a "
+                "budget", title=f"Budget {name}: «{cname}» da {_eur(cur)} a "
                 f"{_eur(cur + step_eur)} al giorno (+{step_pct}%)",
                 why=" ".join(why), expected=f"Circa +{step_pct}% di conversioni se il costo "
                 "resta uguale. Il resto del budget extra si decide dopo i primi giorni.",
                 executor="Specialist", decides="Specialist", kind="decisione",
                 platform=p, campaigns=[s])
             budget_mod = steps.add(
-                "budget_set", title=f"Porta «{name}» a {_eur(cur + step_eur)} al giorno",
+                "budget_set", title=f"Porta «{cname}» a {_eur(cur + step_eur)} al giorno",
                 why="Decisione dello specialist.", executor="Advertiser",
                 decides="Advertiser", platform=p, campaigns=[s], depends=[dec], start=start,
                 check_after_days=4)
-            if prep_google:
-                steps.add("promo_ext", title=f"Aggiungi l'estensione promozione Black Friday a "
-                          f"«{name}»", why="Testo dal passo di Claude; date 26/11–7/12.",
+            if prep_google and promo:
+                steps.add("promo_ext", title=f"Aggiungi l'estensione promozione {name} a "
+                          f"«{cname}»", why="Testo dal passo di Claude; date "
+                          f"{start:%d/%m}–{end:%d/%m}.",
                           executor="Advertiser", decides="Advertiser", platform=p,
                           campaigns=[s], depends=[prep_google], start=start)
-            steps.add("budget_check", title=f"Primi giorni di «{name}»: secondo passo di "
+            steps.add("budget_check", title=f"Primi giorni di «{cname}»: secondo passo di "
                       f"budget?", why=f"Se il costo per conversione regge, altro "
                       f"+{step_pct}% ({_eur(cur + 2 * step_eur)} al giorno); se sale, si resta.",
                       executor="Specialist", decides="Specialist", kind="verifica",
@@ -327,7 +347,7 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
                                        req=r))
                 continue
             why = [f"Ci sono già {len(leads)} campagne lead {line}: una nuova parte da zero e "
-                   "impara per circa 7 giorni, metà promo."]
+                   "impara per circa 7 giorni" + (", metà promo." if promo else ".")]
             for s in judged:
                 qq = ctx.q(s["campaign_id"])
                 why.append(f"«{s['campaign_name'].split('|')[-1].strip()}»: "
@@ -339,20 +359,22 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
                            + ", ".join(f"«{x['object_name']}»" for x in learning) + ".")
             why.append("Dove mettere il budget extra lo decide lo specialist.")
             bname = best["campaign_name"].split("|")[-1].strip()
-            steps.add("meta_ads", title=f"Carica le creatività Black Friday in «{bname}»",
+            steps.add("meta_ads", title=f"Carica le creatività {name} in «{bname}»",
                       why="Nella campagna lead che rende di più, senza aprirne una nuova.",
-                      expected="Lead dalla promo da subito, senza ripartire da zero.",
+                      expected=("Lead dalla promo da subito" if promo else "Lead dalle "
+                                "creatività nuove") + ", senza ripartire da zero.",
                       executor="Advertiser", decides="Advertiser", platform="meta",
                       campaigns=[best], depends=[prep_meta] if prep_meta else [],
                       start=start, check_after_days=7)
-            extra = _eur(brief["budget_extra"]["meta"])
-            steps.add("meta_budget", title=f"Budget Meta della promo ({extra}): quanto e su "
-                      "quale campagna",
+            extra = (brief.get("budget_extra") or {}).get("meta")
+            what = "della promo" if promo else f"di «{name}»"
+            steps.add("meta_budget", title=f"Budget Meta {what}"
+                      + (f" ({_eur(extra)})" if extra else "") + ": quanto e su quale campagna",
                       why=" ".join(why[1:]), executor="Specialist", decides="Specialist",
                       kind="decisione", platform="meta", campaigns=judged or [best])
             promo_campaigns.append(best)
             results.append(Outcome("modificata", r["cosa"], why,
-                                   f"Niente campagna nuova: creatività Black Friday in «{bname}»"
+                                   f"Niente campagna nuova: creatività {name} in «{bname}»"
                                    ", con tre messaggi e due formati.", r))
 
         elif r["tipo"] == "riattiva":
@@ -365,8 +387,8 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
                 why.append(f"Portava volume, ma la sua campagna «LEAD» costa "
                            f"{_eur(qq['cost_per_qualified'])} per lead in trattativa: "
                            f"{rule['se_qualita_bassa'].rstrip('.')}.")
-            why.append("Per la promo il volume arriva meglio dalle creatività nuove nella "
-                       "campagna che rende di più.")
+            why.append(("Per la promo il" if promo else "Il") + " volume arriva meglio dalle "
+                       "creatività nuove nella campagna che rende di più.")
             steps.add("reactivate", title=f"Riattivare «{r['oggetto']}»? Il Copilota consiglia "
                       "di no", why=" ".join(why), executor="Senior", decides="Senior",
                       kind="decisione", platform=p, campaigns=[lead] if lead else [])
@@ -374,22 +396,32 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
                                    "Decide il senior. Consiglio: lasciarlo spento.", r))
 
     # ---------- Durante e dopo ----------
-    if promo_campaigns:
+    # Il blocco, il ritorno al budget di partenza e il risultato a fine periodo esistono solo
+    # per le promo: un brief generale non finisce, si guarda il risultato dopo un mese.
+    if promo and promo_campaigns:
         steps.add("freeze", title="Durante la promo: niente cambi di struttura, target o "
                   "offerte", why="Ogni modifica a metà promo rende illeggibile il risultato.",
                   executor="", decides="Regola", kind="da_non_toccare",
                   campaigns=promo_campaigns, start=start, until=end)
-    if budget_mod:
+    if promo and budget_mod:
         steps.add("budget_back", title="Fine promo: budget di partenza e via l'estensione "
                   "promozione", why="La promo finisce il " + f"{end:%d/%m}.",
                   executor="Advertiser", decides="Advertiser", platform="google",
                   campaigns=[ctx.snap_by_name(r["campagna"]) for r in brief["richieste"]
                              if r["tipo"] == "budget_su"],
                   depends=[budget_mod], start=end + timedelta(days=1))
-    mature = end + timedelta(days=ctx.th["segnali"]["qualita_giorni_maturazione"])
-    steps.add("result", title="Risultato della promo dal CRM: lead in trattativa e contratti",
-              why=f"I lead dal {start:%d/%m} al {end:%d/%m} hanno bisogno di "
-              f"{ctx.th['segnali']['qualita_giorni_maturazione']} giorni per essere lavorati.",
+    ripe = ctx.th["segnali"]["qualita_giorni_maturazione"]
+    if promo:
+        mature = end + timedelta(days=ripe)
+        title = "Risultato della promo dal CRM: lead in trattativa e contratti"
+        why = (f"I lead dal {start:%d/%m} al {end:%d/%m} hanno bisogno di {ripe} giorni per "
+               "essere lavorati.")
+    else:
+        mature = start + timedelta(days=30 + ripe)
+        title = f"Risultato di «{name}» dal CRM: lead in trattativa e contratti"
+        why = (f"Il primo mese di lavoro, dal {start:%d/%m}, più {ripe} giorni perché i lead "
+               "vengano lavorati.")
+    steps.add("result", title=title, why=why,
               expected="Costo per lead in trattativa e per contratto contro i KPI.",
               executor="Specialist", decides="Specialist", kind="verifica",
               depends=[k for k in ("kpi",) if steps.id_of(k)], start=mature)
@@ -405,7 +437,7 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
     for s in steps.items:
         s.pop("key")
     return {"prereq": prereq, "results": results, "steps": steps.items, "summary": summary,
-            "start": start, "end": end}
+            "start": start, "end": end, "kind": lab["kind"]}
 
 
 def create_pipeline(folder: Path, steps: list[Row]) -> int:

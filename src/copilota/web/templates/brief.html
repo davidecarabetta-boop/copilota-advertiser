@@ -7,7 +7,7 @@
 <header class="page-head">
   <div>
     <h1>Brief</h1>
-    {% if b %}<p class="meta">{{ b.titolo }} · {{ b.scritto_da }} il {{ b.data.strftime('%d/%m') if b.data.strftime is defined else b.data }} · dal {{ res.start.strftime('%d/%m') }} al {{ res.end.strftime('%d/%m') }}{% if b.budget_extra %} · budget in più: {% for k, v in b.budget_extra.items() %}{{ 'Google' if k == 'google' else 'Meta' }} {{ eur(v) }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</p>{% endif %}
+    {% if b %}<p class="meta">{{ b.titolo }} · {{ b.scritto_da }} il {{ b.data.strftime('%d/%m') if b.data.strftime is defined else b.data }} · {% if res.end %}promo dal {{ res.start.strftime('%d/%m') }} al {{ res.end.strftime('%d/%m') }}{% else %}brief generale, dal {{ res.start.strftime('%d/%m') }}{% endif %}{% if b.budget_extra %} · budget in più: {% for k, v in b.budget_extra.items() %}{{ 'Google' if k == 'google' else 'Meta' }} {{ eur(v) }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</p>{% endif %}
   </div>
 </header>
 

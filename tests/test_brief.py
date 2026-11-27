@@ -1,5 +1,5 @@
 import shutil
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 import yaml
@@ -128,5 +128,31 @@ def test_labels_and_brief_filter_in_todo(folder, tmp_path):
         assert "data-f-brief" in page and "Lavoro ordinario (Copilota)" in page
         oggi = c.get("/oggi").text
         assert 'data-brief="DEMO:T-BF"' in oggi
+    finally:
+        del app.state.data_root
+
+
+def test_general_brief_has_no_end(folder, tmp_path):
+    """Un brief generale (senza fine) si controlla: niente blocco né ritorno al budget di
+    partenza, il risultato si guarda dopo il primo mese."""
+    general = {**BRIEF, "id": "T-GEN", "titolo": "Strategia lead qualificati", "tipo": "generale",
+               "periodo": {"dal": "2026-12-01"}}
+    general.pop("budget_extra")
+    r = brief.check(CsvSource(folder), general, TODAY)
+    assert r["kind"] == "generale" and r["end"] is None
+    kinds = [s["kind"] for s in r["steps"]]
+    titles = " ".join(s["title"] for s in r["steps"])
+    assert "da_non_toccare" not in kinds and "Fine promo" not in titles
+    assert "estensione promozione" not in titles and "promo" not in r["summary"]
+    result = next(s for s in r["steps"] if s["title"].startswith("Risultato"))
+    assert result["start"] == date(2026, 12, 1) + timedelta(days=60)  # 30 + maturazione
+    assert not any("all'inizio" in o.titolo or "La promo" in o.titolo for o in r["prereq"])
+    # anche la pagina
+    (folder / "briefs" / "T-GEN.yaml").write_text(yaml.safe_dump(general, allow_unicode=True),
+                                                    encoding="utf-8")
+    app.state.data_root = tmp_path
+    try:
+        page = TestClient(app).get("/c/demo/brief?id=T-GEN").text
+        assert "brief generale, dal 01/12" in page
     finally:
         del app.state.data_root
