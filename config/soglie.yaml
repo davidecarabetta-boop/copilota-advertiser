@@ -95,6 +95,9 @@ test:
   conversioni_min_per_variante: 100
   differenza_minima_rilevabile_max_pct: 15   # se il test non può rilevare almeno il 15%, non proporlo
 
+registro:
+  riproponi_scartate_dopo_giorni: 60    # un'attività del Copilota scartata torna dopo 60 giorni, se è ancora vera
+
 misurazione:
   quota_brand_in_pmax_alert_pct: 15
   quota_clienti_esistenti_meta_alert_pct: 25

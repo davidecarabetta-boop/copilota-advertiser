@@ -9,6 +9,7 @@ Trasformare `findings_daily` nella to-do dell'advertiser: poche attività, ordin
 - Se `gate = rosso`, una sola attività: aprire il ticket.
 - Sezione fissa **"Da non toccare"**: campagne in apprendimento, oggetti in raffreddamento (da `regole.yaml`), decisioni prese con il cliente.
 - Un'attività già proposta e non eseguita non si duplica: si aggiorna.
+- Un'attività del Copilota scartata da chi decide (pulsante "Non serve? Scartala", con chi e perché) esce da "Da fare" e resta tra i "Non toccare" con il motivo. Torna dopo `registro.riproponi_scartate_dopo_giorni` (soglie.yaml, 60), solo se è ancora vera. Una proposta diversa (es. un accorpamento con altre campagne) è nuova. I ticket non si scartano. Tabella `task_dismissals`, modulo `copilota.dismissed`.
 
 ## Testi
 - Generati con Claude a partire dal finding strutturato e da un prompt con esempi (i testi del mockup sono il riferimento di tono).

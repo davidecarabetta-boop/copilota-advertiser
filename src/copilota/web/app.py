@@ -20,7 +20,7 @@ from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from copilota import apply, brief, creative_review, outcome, profile, register
+from copilota import apply, brief, creative_review, dismissed, outcome, profile, register
 from copilota.campaigns import campaign_quality, judge, read_kpis, volume_check
 from copilota.config import CONFIG_DIR, load_thresholds
 from copilota.creative import analyze_account
@@ -124,6 +124,11 @@ def evaluate(source, account: dict, as_of: date | None) -> dict:
                 "volume": volume_check(source, account, th, kpis)}
     plan = build_plan(account, checks, findings, camp)
     today = as_of or date.today()
+    # attività scartate da chi decide: fuori da «Da fare» finché lo scarto vale (i ticket no)
+    gone = dismissed.active(_safe(source, "task_dismissals"), account["account_id"], today)
+    hidden = [(t, gone[dismissed.key(t.rule, t.title)]) for t in plan.tasks
+              if not t.ticket and dismissed.key(t.rule, t.title) in gone]
+    plan.tasks = [t for t in plan.tasks if t not in [h[0] for h in hidden]]
     all_log = _safe(source, "change_log")
     log = [e for e in all_log if e["account_id"] == account["account_id"]]
     sel = select(source, account, th, kpis)
@@ -133,7 +138,7 @@ def evaluate(source, account: dict, as_of: date | None) -> dict:
                 c["diagnosis"] = diagnose(source, c, th, cq, findings)
     return {"checks": checks, "findings": findings, "campaigns": cq, "camp": camp,
             "plan": plan, "quality": quality_measured(source, account), "selection": sel,
-            "todo": _todo(plan, status, log, today, all_log)}
+            "todo": _todo(plan, status, log, today, all_log, hidden)}
 
 
 WHO = {"decide_specialist": "Specialist", "serve_senior": "Senior"}
@@ -167,7 +172,8 @@ def _entry(e: dict, log: list, today: date) -> dict:
             "done": register.is_done(e)}
 
 
-def _todo(plan, status: list, log: list, today: date, all_log: list | None = None) -> dict:
+def _todo(plan, status: list, log: list, today: date, all_log: list | None = None,
+          hidden: list | None = None) -> dict:
     """Tutto quello che c'è da fare sull'account, diviso per chi deve agire.
 
     - mine: tocca all'advertiser (attività "puoi farlo", passi da eseguire, risultati da
@@ -250,6 +256,15 @@ def _todo(plan, status: list, log: list, today: date, all_log: list | None = Non
     for e in register.dont_touch(log, today):
         hold.append({"what": e["campaign_name"], "why": e["why"], "until": e["until"],
                      "pipeline": e["pipeline"]})
+    for t, d in hidden or []:
+        who = f" da {d['who']}" if d["who"] else ""
+        note = f": {d['note']}" if d["note"] else ""
+        back = d["until"] + timedelta(days=1) if d["until"] else None
+        hold.append({"what": t.title,
+                     "why": f"Proposta scartata il {d['decided']:%d/%m}{who}{note}. "
+                            + (f"Se è ancora vera, il Copilota la ripropone dal {back:%d/%m}."
+                               if back else ""),
+                     "until": d["until"]})
     for e in entries:
         if e["status"] == "applicata" and e["kind"] == "modifica" and not e["is_due"]:
             hold.append({"what": e["campaign_name"],
@@ -613,6 +628,25 @@ def register_action(slug: str, account_id: str, entry_id: str, action: str = For
                                 status_code=303)
     return RedirectResponse(f"/c/{slug}?item={_uid('r', entry_id)}&msg={quote(msg)}",
                             status_code=303)
+
+
+@app.post("/a/{slug}/{account_id}/scarta")
+def dismiss_task(slug: str, account_id: str, rule: str = Form(""), title: str = Form(...),
+                 who: str = Form(""), note: str = Form(""), back: str = Form("")):
+    """Scarta un'attività del Copilota: non torna fino ai giorni di soglie.yaml. Non scrive
+    sulle piattaforme."""
+    folder = client_dir(slug)
+    acc = next((a for a in CsvSource(folder).read("accounts")
+                if a["account_id"] == account_id), None)
+    if acc is None:
+        raise HTTPException(404, "Account non trovato")
+    days = (load_thresholds(acc["client"]).get("registro") or {}).get(
+        "riproponi_scartate_dopo_giorni", 60)
+    dismissed.add(folder, account_id, rule, title, date.today(), days, who.strip(),
+                  note.strip())
+    msg = f"«{title}»: scartata. Torna fra {days} giorni se è ancora vera."
+    return RedirectResponse((("/oggi" if back == "/oggi" else f"/c/{slug}")
+                             + f"?msg={quote(msg)}"), status_code=303)
 
 
 # ---------- Export CRM ----------

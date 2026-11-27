@@ -18,7 +18,7 @@
 {% endmacro %}
 
 {# Scheda di dettaglio di un'attività del Copilota #}
-{% macro task_detail(t, key, crumb, sev, campaigns_href) %}
+{% macro task_detail(t, key, crumb, sev, campaigns_href, s=none, acc=none) %}
   <div class="top"><span class="badge {{ sev }}">{{ sev_label(sev) }}</span><span>{{ t.level_label }} · {{ t.module }}</span></div>
   <h2>{{ t.title }}</h2>
   <p class="crumb">{{ crumb }}</p>
@@ -40,6 +40,18 @@
   {% if t.level == 'serve_senior' and not t.ticket %}<p class="note">Questa decisione spetta al senior: mostragli questa scheda prima di toccare qualcosa.</p>{% elif t.level == 'decide_specialist' %}<p class="note">Questa decisione spetta allo specialist: mostragli questa scheda.</p>{% endif %}
   {% if t.verifica %}<div class="sec"><h3>Verifica</h3><p>{{ t.verifica }}</p></div>{% endif %}
   {{ conditions(t) }}
+  {% if acc and not t.ticket and not al %}
+  <details><summary>Non serve? Scartala</summary>
+    <form method="post" action="/a/{{ s or slug }}/{{ acc }}/scarta" class="form-row" style="margin-top:8px">
+      <input type="hidden" name="rule" value="{{ t.rule or '' }}"><input type="hidden" name="title" value="{{ t.title }}">
+      {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+      <label>Chi decide <input name="who" placeholder="es. Specialist, Senior"></label>
+      <label>Perché <input name="note" placeholder="es. budget per zona deciso con il cliente"></label>
+      <div class="buttons"><button class="btn" name="action" value="scarta">Scarta</button></div>
+    </form>
+    <p class="muted">Il Copilota non la ripropone per un po’: torna solo se è ancora vera.</p>
+  </details>
+  {% endif %}
 {% endmacro %}
 
 {# Esito calcolato di una modifica: prima e dopo sulla campagna, accanto al resto dell'account #}

@@ -129,6 +129,13 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     },
 }
 
+SCHEMAS["task_dismissals"] = {
+    # Attività del Copilota scartate da chi decide: non si ripropongono fino a `until`
+    # (copilota.dismissed). key = regola + oggetti tra «» del titolo.
+    "account_id": str, "key": str, "rule": str, "title": str,
+    "decided": date.fromisoformat, "until": _opt(date.fromisoformat), "who": str, "note": str,
+}
+
 # Colonne aggiunte dopo: se il CSV non le ha ancora, si leggono vuote.
 OPTIONAL_COLUMNS: dict[str, set[str]] = {
     "change_log": {"pipeline", "step", "depends", "executor", "start", "change"},

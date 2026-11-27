@@ -66,7 +66,7 @@
     {% set crumb = i.client ~ ' › ' ~ plat ~ ' › ' ~ i.a.name %}
     <article data-panel="{{ i.uid }}" hidden style="display:grid;gap:16px">
       {% if i.kind == 'task' %}
-        {{ m.task_detail(i.obj, i.uid, crumb, i.sev, '/c/' ~ i.slug ~ '/campagne?account=' ~ i.a.account_id) }}
+        {{ m.task_detail(i.obj, i.uid, crumb, i.sev, '/c/' ~ i.slug ~ '/campagne?account=' ~ i.a.account_id, i.slug, i.a.account_id) }}
       {% elif i.kind == 'entry' %}
         {{ m.entry_detail(i.obj, i.client ~ ' › ' ~ plat ~ ' › ' ~ i.obj.campaign_name, i.sev, none, i.slug) }}
       {% else %}

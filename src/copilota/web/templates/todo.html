@@ -65,7 +65,7 @@
     {% set crumb = client ~ ' › ' ~ ('Google Ads' if i.a.platform == 'google' else 'Meta Ads') ~ ' › ' ~ i.a.name %}
     <article data-panel="{{ i.uid }}" hidden style="display:grid;gap:16px">
       {% if i.kind == 'task' %}
-        {{ m.task_detail(i.obj, i.uid, crumb, i.sev, '/c/' ~ slug ~ '/campagne?account=' ~ i.a.account_id) }}
+        {{ m.task_detail(i.obj, i.uid, crumb, i.sev, '/c/' ~ slug ~ '/campagne?account=' ~ i.a.account_id, slug, i.a.account_id) }}
       {% elif i.kind == 'entry' %}
         {{ m.entry_detail(i.obj, client ~ ' › ' ~ ('Google Ads' if i.a.platform == 'google' else 'Meta Ads') ~ ' › ' ~ i.obj.campaign_name, i.sev, al) }}
       {% else %}
