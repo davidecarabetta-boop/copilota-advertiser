@@ -91,3 +91,9 @@ test:
 misurazione:
   quota_brand_in_pmax_alert_pct: 15
   quota_clienti_esistenti_meta_alert_pct: 25
+
+awareness:                              # scala awareness (fase 04). Obiettivi per cliente in config/clienti/<cliente>.yaml
+  attenzione_migliorata_pct: 10         # CPM video in calo o ThruPlay per € in salita di almeno il 10% sul riferimento
+  ricerca_brand_ferma_sotto_pct: 5      # clic sulle ricerche brand cresciuti meno del 5% sul riferimento
+  mesi_min_prima_di_giudicare: 2
+  nota: "Attenzione su e ricerca brand ferma = awareness che non lavora. L'attenzione non si legge mai da sola"

@@ -29,3 +29,9 @@ crm:                            # export Salesforce "Lead con prodotto e prezzo"
   escludi:                      # Spagna fuori perimetro
     where: [rattix.es]
     utm_campaign_inizia_con: [ES_]
+awareness:                      # obiettivi della scala awareness (situazione a ottobre 2026)
+  obiettivi:
+    cpm_video_youtube_eur: 0.87          # oggi 1,90; 0,87 era il livello del Q1 2026
+    thruplay_per_eur_meta: 365           # oggi 199; 365 era il livello 2025
+    costo_visita_pagina_meta_eur: 0.08   # oggi circa 0,14
+    clic_ricerche_brand_mese: 2100       # oggi 729; ~2.100 era il livello di marzo

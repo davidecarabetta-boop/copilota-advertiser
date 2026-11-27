@@ -11,3 +11,9 @@ brand:
   termini: []                   # per brand in PMax (fase 04)
   linee_guida: ""
 durata_media_concept_giorni: null
+awareness:                      # solo se l'account ha campagne di notorietà (fase 04, scala awareness)
+  obiettivi:
+    cpm_video_youtube_eur: null
+    thruplay_per_eur_meta: null
+    costo_visita_pagina_meta_eur: null
+    clic_ricerche_brand_mese: null
