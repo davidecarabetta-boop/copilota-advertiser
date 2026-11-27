@@ -128,7 +128,7 @@ def test_stale_customer_match_is_yellow():
 
 
 def test_low_volume_is_yellow():
-    rows = google_rows(conv_per_day=0.5)
+    rows = google_rows(conv_per_day=0.3)
     assert status_of(run(rows=rows, back=backend(15)), "Conversioni per campagna") is Status.YELLOW
 
 
@@ -259,7 +259,46 @@ def test_cause_found_in_change_history():
 
 
 def test_brand_campaigns_not_proposed_for_merge():
-    rows = google_rows(conv_per_day=0.5) + [
-        {**r, "campaign_name": "IT|LF|AUTO|SEA|Brand_Exact"} for r in google_rows(0.5)]
+    rows = google_rows(conv_per_day=0.3) + [
+        {**r, "campaign_name": "IT|LF|AUTO|SEA|Brand_Exact"} for r in google_rows(0.3)]
     c = next(c for c in run(rows=rows, back=backend(15)) if c.name == "Conversioni per campagna")
     assert [x["name"] for x in c.data["campaigns"]] == ["c1"]
+
+
+def _volume(rows, **tables):
+    return next(c for c in run_with(ga_campaign_daily=rows, **tables)
+                if c.name == "Conversioni per campagna")
+
+
+def _camp(name, conv_per_day, strategy="MAXIMIZE_CONVERSIONS", cid=None):
+    return [{**r, "campaign_name": name, "campaign_id": cid or name,
+             "bidding_strategy": strategy} for r in google_rows(conv_per_day)]
+
+
+def test_volume_threshold_depends_on_strategy():
+    # 20 conversioni al mese: sopra la soglia di Max conversioni (15), sotto quella del CPA
+    # target (30)
+    assert _volume(_camp("IT|LF|AUTO_B2C|GOO|SEA|a", 0.67)).status is Status.GREEN
+    c = _volume(_camp("IT|LF|AUTO_B2C|GOO|SEA|a", 0.67, "TARGET_CPA"))
+    assert c.status is Status.YELLOW and "(20 su 30)" in c.detail
+    # Max conversioni con un CPA target nella fotografia vale come CPA target
+    snap = [{"campaign_id": "x", "target_cpa": 20.0, "target_roas": None}]
+    c = _volume(_camp("IT|LF|AUTO_B2C|GOO|SEA|a", 0.67, cid="x"), campaign_snapshot=snap)
+    assert c.status is Status.YELLOW and "(20 su 30)" in c.detail
+
+
+def test_volume_says_merge_only_when_there_is_a_partner():
+    alone = _volume(_camp("IT|LF|AUTO_B2C|GOO|SEA|a", 0.3)
+                    + _camp("IT|LF|RENT_B2C|GOO|SEA|b", 0.3))  # linee diverse
+    assert "Nessuna ha una campagna simile" in alone.detail and "accorpare:" not in alone.detail
+    pair = _volume(_camp("IT|LF|AUTO_B2C|GOO|SEA|a", 0.3)
+                   + _camp("IT|LF|AUTO_B2C|GOO|SEA|b", 0.3))
+    assert "Si possono accorpare: «IT|LF|AUTO_B2C|GOO|SEA|a» + «IT|LF|AUTO_B2C|GOO|SEA|b»" \
+        in pair.detail
+
+
+def test_no_merge_when_the_line_is_not_in_the_name():
+    """Naming senza linea (es. una campagna per categoria di prodotto): non si sa se fanno lo
+    stesso prodotto, quindi non si propone di accorparle tutte insieme."""
+    c = _volume(_camp("AFFETTATRICI_NEW", 0.1) + _camp("BARBECUE_NEW", 0.1))
+    assert "non si riconosce la linea" in c.detail and "accorpare:" not in c.detail

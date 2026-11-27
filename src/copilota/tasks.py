@@ -12,7 +12,7 @@ import yaml
 from copilota.causes import ads_manager_link
 from copilota.config import CONFIG_DIR
 from copilota.creative import Finding
-from copilota.rules import Condition, evaluate, is_brand, line_of, proposals, zone_of
+from copilota.rules import Condition, evaluate, merge_groups, proposals
 from copilota.signals import UNKNOWN, Check, Status
 
 LEVEL_LABEL = {"puoi_farlo": "Puoi farlo", "decide_specialist": "Decide lo specialist",
@@ -358,17 +358,6 @@ def _from_red(c: Check, account: dict, camp: dict | None, waiting: list[Waiting]
     return _from_check(c, account, waiting, ctx)
 
 
-def _merge_groups(camps: list[dict]) -> list[list[dict]]:
-    """Gruppi di campagne davvero accorpabili: stessa linea, tipo, strategia e zona."""
-    groups: dict[tuple, list[dict]] = {}
-    for x in camps:
-        if is_brand(x["name"]):
-            continue
-        key = (line_of(x["name"]), x.get("type"), x.get("bidding"), zone_of(x["name"]))
-        groups.setdefault(key, []).append(x)
-    return list(groups.values())
-
-
 def _from_check(c: Check, account: dict, waiting: list[Waiting], ctx: dict) -> list[Task]:
     if c.data.get("attribution"):
         return []  # scarto di attribuzione col CRM: informazione, non un'attività
@@ -386,7 +375,7 @@ def _from_check(c: Check, account: dict, waiting: list[Waiting], ctx: dict) -> l
     if c.name == "Conversioni per campagna":
         tasks: list[Task] = []
         min_conv = c.data.get("min_conv", 30)
-        groups = _merge_groups(c.data.get("campaigns", []))
+        groups = merge_groups(c.data.get("campaigns", []))
         alone = [g[0] for g in groups if len(g) == 1]
         if alone:
             waiting.append(Waiting(
@@ -402,10 +391,11 @@ def _from_check(c: Check, account: dict, waiting: list[Waiting], ctx: dict) -> l
             task = Task(
                 title=f"Accorpa {len(group)} campagne: " + " + ".join(f"«{n}»" for n in names),
                 module="Vincoli", level=_level("struttura_campagne"), priority=2,
-                cosa=("Fanno " + ", ".join(f"{x['conversions']} ({x['name']})" for x in group)
-                      + f" conversioni al mese, tutte sotto le {min_conv}. Stessa linea, stesso "
-                      "tipo di campagna, stessa strategia e stessa zona: insieme imparano di "
-                      "più."),
+                cosa=("Conversioni al mese: " + ", ".join(
+                    f"{x['conversions']} «{x['name']}» (soglia {x.get('min', min_conv)})"
+                    for x in group) + ". Tutte sotto la soglia della loro strategia. Stessa "
+                    "linea, stesso tipo di campagna, stessa strategia e stessa zona: insieme "
+                    "imparano di più."),
                 perche=proposals()["accorpa_campagne"]["perche"],
                 come=[f"Resta «{keep['name']}», che ha più conversioni",
                       *proposals()["accorpa_campagne"]["procedura"][1:]],

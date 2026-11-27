@@ -18,6 +18,7 @@ from enum import StrEnum
 from copilota.causes import find_cause
 from copilota.config import load_client
 from copilota.data import DataSource, Row
+from copilota.rules import line_of, merge_groups
 
 
 class Status(StrEnum):
@@ -161,6 +162,17 @@ def _quality_from_crm(lq: dict | None, seg: dict, add) -> None:
             "clienti.", data=lq)
     else:
         add("Valore", "Qualità dei lead", Status.GREEN, txt, data=lq)
+
+
+def min_conversions(vol: dict, platform: str, strategy: str) -> float:
+    """Conversioni minime al mese per campagna, per piattaforma e strategia di offerta.
+
+    `volume.conversioni_min_mese` in soglie.yaml; quello che non c'è usa
+    `volume.conversioni_min_mese_per_campagna`.
+    """
+    by = (vol.get("conversioni_min_mese") or {}).get(platform)
+    v = by.get(strategy, by.get("default")) if isinstance(by, dict) else by
+    return v if v is not None else vol["conversioni_min_mese_per_campagna"]
 
 
 def _conversion_rows(source: DataSource, platform: str, rows: list[Row]) -> list[Row]:
@@ -443,8 +455,15 @@ def check_account(source: DataSource, account: Row, th: dict) -> list[Check]:
             else:
                 add("Valore", "Caricamento offline vs CRM", Status.GREEN, txt)
 
-    # Volume: conversioni negli ultimi 30 giorni per campagna
+    # Volume: conversioni negli ultimi 30 giorni per campagna, contro la soglia della sua
+    # piattaforma e strategia. Max conversioni (o valore) con un target è come un CPA (o ROAS)
+    # target: per Google è la stessa strategia, il target lo dice la fotografia.
     month = today - timedelta(days=29)
+    try:
+        with_target = {s["campaign_id"] for s in source.read("campaign_snapshot")
+                       if s["target_cpa"] or s["target_roas"]}
+    except FileNotFoundError:
+        with_target = set()
     per_camp: dict[str, float] = defaultdict(float)
     days_seen: dict[str, set] = defaultdict(set)
     meta_of: dict[str, dict] = {}  # tipo e strategia: servono a capire cosa si può accorpare
@@ -453,27 +472,49 @@ def check_account(source: DataSource, account: Row, th: dict) -> list[Check]:
             per_camp[r["campaign_label"]] += r[conv_col]
             days_seen[r["campaign_label"]].add(r["date"])
             meta_of[r["campaign_label"]] = {
-                "type": r.get("campaign_type", "?"), "bidding": r.get("bidding_strategy", "?")}
+                "type": r.get("campaign_type", "?"), "bidding": r.get("bidding_strategy", "?"),
+                "campaign_id": r.get("campaign_id")}
+
+    def min_of(c: str) -> float:
+        info = meta_of.get(c, {})
+        strategy = info.get("bidding", "?")
+        if info.get("campaign_id") in with_target:
+            strategy = {"MAXIMIZE_CONVERSIONS": "TARGET_CPA",
+                        "MAXIMIZE_CONVERSION_VALUE": "TARGET_ROAS"}.get(strategy, strategy)
+        return min_conversions(vol, platform, strategy)
+
     min_conv = vol["conversioni_min_mese_per_campagna"]
     min_days = vol["giorni_min_prima_di_giudicare"]
     # le campagne Brand restano separate per scelta: non si propongono da accorpare
     low = sorted(
-        (c, n) for c, n in per_camp.items()
-        if n < min_conv and len(days_seen[c]) >= min_days and "brand" not in c.lower()
+        (c, n, min_of(c)) for c, n in per_camp.items()
+        if n < min_of(c) and len(days_seen[c]) >= min_days and "brand" not in c.lower()
     )
     if not rows:
         pass
     elif low:
-        names = "; ".join(f"{c} ({n:.0f})" for c, n in low)
+        camps = [{"name": c, "conversions": round(n), "min": m, **meta_of.get(c, {})}
+                 for c, n, m in low]
+        names = "; ".join(f"{c} ({n:.0f} su {m:g})" for c, n, m in low)
+        groups = [g for g in merge_groups(camps) if len(g) > 1]
+        # "accorpare" solo se c'è davvero con cosa: altrimenti è solo un'informazione
+        unknown = [x for x in camps if line_of(x["name"]) == "?"]
+        tail = (" Si possono accorpare: " + "; ".join(
+                    " + ".join(f"«{x['name']}»" for x in g) for g in groups) + "."
+                if groups else
+                f" Dal nome di {len(unknown)} campagne non si riconosce la linea di prodotto: "
+                "il Copilota non sa quali fanno la stessa cosa e non propone accorpamenti. "
+                "Se ci sono categorie simili, valutale con il senior."
+                if unknown else
+                " Nessuna ha una campagna simile (stessa linea, tipo, strategia e zona) con "
+                "cui accorparla: per ora si lasciano così.")
         add("Volume", "Conversioni per campagna", Status.YELLOW,
-            f"Sotto le {min_conv} conversioni al mese: {names}. "
-            "L'algoritmo impara poco: valutare di accorpare.",
-            data={"campaigns": [{"name": c, "conversions": round(n), **meta_of.get(c, {})}
-                                for c, n in low],
-                  "min_conv": min_conv})
+            f"Sotto la soglia di conversioni al mese della loro strategia: {names}. "
+            "L'algoritmo impara poco." + tail,
+            data={"campaigns": camps, "min_conv": min_conv})
     else:
         add("Volume", "Conversioni per campagna", Status.GREEN,
-            f"Tutte le campagne sopra le {min_conv} conversioni al mese.")
+            "Tutte le campagne sopra la soglia di conversioni al mese della loro strategia.")
 
     return checks
 

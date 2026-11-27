@@ -26,7 +26,14 @@ segnali:
   customer_match_max_giorni: 30
 
 volume:
-  conversioni_min_mese_per_campagna: 30
+  conversioni_min_mese_per_campagna: 30   # valore di riserva, se la strategia non è sotto
+  conversioni_min_mese:                   # per piattaforma e strategia di offerta (proposta, da calibrare)
+    google:
+      MAXIMIZE_CONVERSIONS: 15            # senza target: l'algoritmo regge con meno dati
+      TARGET_CPA: 30                      # anche Max conversioni con un CPA target
+      MAXIMIZE_CONVERSION_VALUE: 15       # senza target
+      TARGET_ROAS: 30                     # anche Max valore con un ROAS target
+    meta: 30                              # per campagna; Meta esce dall'apprendimento con ~50 a settimana per ad set
   giorni_min_prima_di_giudicare: 7
 
 creativita_semaforo:          # confronto di ogni concept con i suoi primi 7 giorni

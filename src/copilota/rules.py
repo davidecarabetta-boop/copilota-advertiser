@@ -67,3 +67,23 @@ def zone_of(name: str) -> str:
 
 def is_brand(name: str) -> bool:
     return "brand" in name.lower()
+
+
+def merge_groups(camps: list[dict]) -> list[list[dict]]:
+    """Gruppi di campagne davvero accorpabili: stessa linea, tipo, strategia e zona.
+
+    Le campagne Brand restano fuori: si tengono separate per scelta. Se dal nome non si
+    riconosce la linea (naming diverso da <paese>|<funnel>|<LINEA>|...), non si sa se fanno lo
+    stesso prodotto: la campagna resta da sola invece di finire in un gruppo con tutte le altre.
+    """
+    groups: dict[tuple, list[dict]] = {}
+    for n, x in enumerate(camps):
+        if is_brand(x["name"]):
+            continue
+        line = line_of(x["name"])
+        if line == "?":
+            groups[("?", n)] = [x]
+            continue
+        key = (line, x.get("type"), x.get("bidding"), zone_of(x["name"]))
+        groups.setdefault(key, []).append(x)
+    return list(groups.values())

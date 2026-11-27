@@ -56,6 +56,7 @@
 - 2026-11-27: l'advertiser parte da "Da fare oggi · tutti i clienti" (`/oggi`): un elenco solo per tutti i clienti, prima i bloccati e chi ha più cose urgenti. La pagina "Da fare" del singolo cliente resta.
 - 2026-11-27: esito delle modifiche calcolato (`copilota.outcome`): prima/dopo sulla campagna contro il resto dell'account, quattro esiti (ha funzionato, nessun effetto, peggiorato, non giudicabile). Precompila il risultato della verifica; le voci verificate restano in "Esiti delle modifiche".
 - 2026-11-27: in "Da fare" ogni voce ha l'etichetta del brief da cui nasce (promo con data di fine, generale) o "Copilota", con un filtro per brief. Il controllo funziona anche per i brief generali (senza fine): niente blocco né ritorno al budget di partenza, risultato dal CRM dopo il primo mese. I testi dei passi usano l'etichetta del brief al posto di "Black Friday" scritto nel codice.
+- 2026-11-27: volume minimo per campagna diverso per piattaforma e strategia (`volume.conversioni_min_mese` in soglie.yaml, proposta da calibrare: Google 15 senza target, 30 con CPA o ROAS target; Meta 30). Nei Segnali la parola "accorpare" compare solo se c'è un gruppo davvero accorpabile. Le campagne senza linea nel nome (es. AgriEuro, una campagna per categoria) non si accorpano più tutte insieme: il Copilota non sa se fanno lo stesso prodotto.
 - 2026-11-27: scala awareness nella fase 04 (attenzione, visita, ricordo, ricerca brand), obiettivi per cliente in `config/clienti/<cliente>.yaml`. Ancora solo documentata, non calcolata.
 
 ## Decisioni aperte
