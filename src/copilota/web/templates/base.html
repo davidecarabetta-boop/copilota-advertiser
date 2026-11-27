@@ -169,6 +169,13 @@ code,.mono{font-family:var(--f-mono);font-size:.85em}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:1px 9px;border-radius:5px;white-space:nowrap;background:var(--sunk);color:var(--muted)}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--crit-soft);color:var(--crit)}
 .tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:5px;background:var(--sunk);color:var(--muted)}
+/* Etichetta di provenienza: brief promo (con la fine), brief generale, Copilota */
+.lbl{display:inline-block;font-size:12.5px;font-weight:500;padding:0 7px;border-radius:5px;margin-right:6px;vertical-align:1px}
+.lbl.promo{background:#e8eefc;color:#1f4fb0}
+.lbl.generale{background:#efe9fb;color:#5b3aa6}
+.lbl.copilota{background:var(--sunk);color:var(--muted)}
+:root[data-theme="dark"] .lbl.promo{background:#1b2c48;color:#9dbcff} :root[data-theme="dark"] .lbl.generale{background:#2a2140;color:#c5b2f2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lbl.promo{background:#1b2c48;color:#9dbcff} :root:not([data-theme="light"]) .lbl.generale{background:#2a2140;color:#c5b2f2}}
 .ticket{display:grid;gap:8px}
 .ticket textarea{width:100%;font-family:var(--f-mono);font-size:12.5px;background:var(--sunk);border:1px solid var(--line);border-radius:7px;padding:10px;color:inherit;resize:vertical}
 .steps{margin:0;padding-left:20px;display:grid;gap:4px}
@@ -276,9 +283,11 @@ function initBoards() {
     const panels = new Map([...root.querySelectorAll('[data-panel]')].map(p => [p.dataset.panel, p]));
     const tiles = [...root.querySelectorAll('[data-tile]')];
     const sel = root.querySelector('[data-f-account]');
+    const selBrief = root.querySelector('[data-f-brief]');
     const inGroup = (g, tile) => tile === 'open' ? (g === 'mine' || g === 'decide')
       : tile === 'hold' ? (g === 'hold' || g === 'later') : g === tile;
-    const state = { tile: 'open', account: sel ? sel.value : '', item: root.dataset.item || '' };
+    const state = { tile: 'open', account: sel ? sel.value : '', brief: selBrief ? selBrief.value : '',
+                    item: root.dataset.item || '' };
 
     function select(uid) {
       state.item = uid;
@@ -296,7 +305,8 @@ function initBoards() {
     }
 
     function render() {
-      const accOk = r => !state.account || r.dataset.account === state.account;
+      const accOk = r => (!state.account || r.dataset.account === state.account)
+        && (!state.brief || r.dataset.brief === state.brief);
       for (const t of tiles) {
         t.setAttribute('aria-pressed', String(t.dataset.tile === state.tile));
         t.querySelector('[data-count]').textContent =
@@ -323,6 +333,7 @@ function initBoards() {
       if (r) state.tile = ['mine', 'decide'].includes(r.dataset.group) ? 'open' : 'hold';
     }
     tiles.forEach(t => t.addEventListener('click', () => { state.tile = t.dataset.tile; render(); }));
+    if (selBrief) selBrief.addEventListener('change', () => { state.brief = selBrief.value; render(); });
     rows.forEach(r => r.addEventListener('click', () => select(r.dataset.uid)));
     if (sel) sel.addEventListener('change', () => {
       state.account = sel.value;

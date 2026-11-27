@@ -58,6 +58,22 @@ def _eur(v: float | None) -> str:
     return "—" if v is None else f"{v:,.0f} €".replace(",", ".")
 
 
+def label(b: dict) -> dict:
+    """Etichetta del brief per «Da fare»: nome corto, tipo e, per le promo, la data di fine.
+
+    tipo: promo (ha un periodo con una fine) | generale (strategia, nuovo obiettivo: nessuna
+    fine). Se il brief non lo dice, è promo quando il periodo ha una fine.
+    etichetta: nome corto; se manca, il titolo fino ai due punti.
+    """
+    per = b.get("periodo") or {}
+    kind = b.get("tipo") or ("promo" if per.get("al") else "generale")
+    text = (b.get("etichetta") or str(b.get("titolo") or "").split(":")[0].strip()
+            or b["id"])
+    until = (date.fromisoformat(str(per["al"])) if kind == "promo" and per.get("al")
+             else None)
+    return {"id": b["id"], "text": text, "kind": kind, "until": until}
+
+
 def load(folder: Path) -> list[dict]:
     d = Path(folder) / "briefs"
     if not d.exists():

@@ -20,6 +20,13 @@
       {% for x in board.accounts %}<option value="{{ x.a.account_id }}" {% if x.a.account_id == account %}selected{% endif %}>{{ x.a.name }} · {{ 'Google' if x.a.platform == 'google' else 'Meta' }}</option>{% endfor %}
     </select>
   </label>
+  <label class="filter"><span>Brief</span>
+    <select data-f-brief>
+      <option value="">Tutti</option>
+      {% for b in board.briefs %}<option value="{{ b.id }}">{{ b.text }}{% if b.until %} · fino al {{ b.until.strftime('%d/%m') }}{% endif %}</option>{% endfor %}
+      <option value="copilota">Lavoro ordinario (Copilota)</option>
+    </select>
+  </label>
 </div>
 
 {% if msg %}<p class="alertline" role="status"><span class="sev info"></span>{{ msg }}</p>{% endif %}
@@ -42,11 +49,11 @@
     <div class="group" data-group-account="{{ acc }}"><span>{{ x.a.name }} <span class="subtle">· {{ 'Google Ads' if x.a.platform == 'google' else 'Meta Ads' }}</span></span>
       <span class="counts"><span><span class="sev critico"></span><span data-n="critico">0</span></span><span><span class="sev attenzione"></span><span data-n="attenzione">0</span></span><span><span class="sev info"></span><span data-n="info">0</span></span></span></div>
       {% for i in board['items'] if i.a.account_id == acc %}
-      <button class="row" type="button" data-uid="{{ i.uid }}" data-group="{{ i.group }}" data-account="{{ acc }}" data-sev="{{ i.sev }}" aria-selected="false">
+      <button class="row" type="button" data-uid="{{ i.uid }}" data-group="{{ i.group }}" data-account="{{ acc }}" data-brief="{{ i.label.id if i.label else '' }}" data-sev="{{ i.sev }}" aria-selected="false">
         <span class="sev {{ i.sev }}"></span>
         <span class="t">{{ i.obj.title if i.kind != 'hold' else i.obj.what }}</span>
         <span class="r">{{ i.right }}</span>
-        <span class="s">{{ GROUP_TXT[i.group] }} · {{ i.sub }}</span>
+        <span class="s">{% if i.label %}<span class="lbl {{ i.label.kind }}">{{ i.label.text }}{% if i.label.until %} · fino al {{ i.label.until.strftime('%d/%m') }}{% endif %}</span>{% endif %}{{ GROUP_TXT[i.group] }} · {{ i.sub }}</span>
       </button>
       {% endfor %}
     {% endfor %}

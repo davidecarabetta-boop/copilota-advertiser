@@ -102,3 +102,31 @@ def test_pipeline_goes_to_register_and_waits_for_decisions(folder, tmp_path):
         assert "passo" in todo and "Decide: Specialist" in todo
     finally:
         del app.state.data_root
+
+
+def test_brief_label():
+    promo = brief.label(BRIEF)
+    assert promo == {"id": "T-BF", "text": "Promo", "kind": "promo", "until": date(2026, 12, 7)}
+    bf = brief.label({**BRIEF, "titolo": "Black Friday: auto in pronta consegna"})
+    assert bf["text"] == "Black Friday"  # il titolo fino ai due punti
+    assert brief.label({**BRIEF, "etichetta": "BF"})["text"] == "BF"
+    general = brief.label({"id": "G-1", "titolo": "Strategia Q1", "periodo": {"dal": "2027-01-01"}})
+    assert general["kind"] == "generale" and general["until"] is None
+    assert brief.label({**BRIEF, "tipo": "generale"})["until"] is None
+
+
+def test_labels_and_brief_filter_in_todo(folder, tmp_path):
+    """Ogni riga dice da dove nasce: il brief (con la fine della promo) o il Copilota."""
+    app.state.data_root = tmp_path
+    try:
+        c = TestClient(app)
+        c.post("/c/demo/brief/T-BF/pipeline")
+        page = c.get("/c/demo").text
+        assert 'data-brief="T-BF"' in page and 'data-brief="copilota"' in page
+        assert '<span class="lbl promo">Promo · fino al 07/12</span>' in page
+        assert '<span class="lbl copilota">Copilota</span>' in page
+        assert "data-f-brief" in page and "Lavoro ordinario (Copilota)" in page
+        oggi = c.get("/oggi").text
+        assert 'data-brief="DEMO:T-BF"' in oggi
+    finally:
+        del app.state.data_root

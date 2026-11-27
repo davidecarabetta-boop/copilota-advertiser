@@ -71,7 +71,7 @@
   <h2>{{ e.title }}</h2>
   <p class="crumb">{{ crumb }} <span class="mono">{{ e.campaign_id | replace('|', ' · ') }}</span></p>
   {% if e.waits %}<p class="note">Aspetta {{ 'il passo' if e.waits | length == 1 else 'i passi' }}: {% for w in e.waits %}{{ w.step or '' }} «{{ w.title }}»{{ '; ' if not loop.last }}{% endfor %}.</p>
-  {% elif e.after %}<p class="note">Si fa dal {{ e.after.strftime('%d/%m') }}.</p>{% endif %}
+  {% elif e.after %}<p class="note">Si fa dal {{ e.after.strftime('%d/%m') }}{% if e.after_label %}, dopo «{{ e.after_label }}»: fino ad allora le stesse campagne sono bloccate{% endif %}.</p>{% endif %}
   {% if e.pipeline %}<p><a href="/c/{{ sl }}/brief?id={{ e.pipeline }}">Vedi il brief e tutta la pipeline</a></p>{% endif %}
   {% if e.actions and not al %}
   {% if e.outcome %}{{ outcome_box(e.outcome) }}{% endif %}

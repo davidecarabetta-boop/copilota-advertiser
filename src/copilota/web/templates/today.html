@@ -20,6 +20,13 @@
       {% for c in board.clients %}<option value="{{ c.slug }}" {% if c.slug == cliente %}selected{% endif %}>{{ c.label }}</option>{% endfor %}
     </select>
   </label>
+  <label class="filter"><span>Brief</span>
+    <select data-f-brief>
+      <option value="">Tutti</option>
+      {% for b in board.briefs %}<option value="{{ b.client }}:{{ b.id }}">{{ b.client }} · {{ b.text }}{% if b.until %} · fino al {{ b.until.strftime('%d/%m') }}{% endif %}</option>{% endfor %}
+      <option value="copilota">Lavoro ordinario (Copilota)</option>
+    </select>
+  </label>
 </div>
 
 {% if msg %}<p class="alertline" role="status"><span class="sev info"></span>{{ msg }}</p>{% endif %}
@@ -42,11 +49,11 @@
     <div class="group" data-group-account="{{ c.slug }}"><span>{{ c.label }} <span class="subtle">· <a href="/c/{{ c.slug }}">apri il cliente</a></span></span>
       <span class="counts"><span><span class="sev critico"></span><span data-n="critico">0</span></span><span><span class="sev attenzione"></span><span data-n="attenzione">0</span></span><span><span class="sev info"></span><span data-n="info">0</span></span></span></div>
       {% for i in board['items'] if i.slug == c.slug %}
-      <button class="row" type="button" data-uid="{{ i.uid }}" data-group="{{ i.group }}" data-account="{{ c.slug }}" data-sev="{{ i.sev }}" aria-selected="false">
+      <button class="row" type="button" data-uid="{{ i.uid }}" data-group="{{ i.group }}" data-account="{{ c.slug }}" data-brief="{{ ('copilota' if i.label.id == 'copilota' else i.client ~ ':' ~ i.label.id) if i.label else '' }}" data-sev="{{ i.sev }}" aria-selected="false">
         <span class="sev {{ i.sev }}"></span>
         <span class="t">{{ i.obj.title if i.kind != 'hold' else i.obj.what }}</span>
         <span class="r">{{ i.right }}</span>
-        <span class="s">{{ GROUP_TXT[i.group] }} · {% if i.kind != 'task' %}{{ i.a.name }} · {% endif %}{{ i.sub }}</span>
+        <span class="s">{% if i.label %}<span class="lbl {{ i.label.kind }}">{{ i.label.text }}{% if i.label.until %} · fino al {{ i.label.until.strftime('%d/%m') }}{% endif %}</span>{% endif %}{{ GROUP_TXT[i.group] }} · {% if i.kind != 'task' %}{{ i.a.name }} · {% endif %}{{ i.sub }}</span>
       </button>
       {% endfor %}
     {% endfor %}

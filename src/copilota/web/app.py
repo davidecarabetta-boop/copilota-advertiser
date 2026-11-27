@@ -185,13 +185,17 @@ def _todo(plan, status: list, log: list, today: date, all_log: list | None = Non
               and b["status"] not in ("scartata", "verificata")
               and (b["until"] is None or b["until"] >= today)]
 
-    def blocked_until(e: dict) -> date | None:
-        """Fine del blocco di un'altra voce sulle stesse campagne (non della stessa pipeline)."""
+    def blocked_until(e: dict) -> tuple[date, dict] | None:
+        """Fine del blocco di un'altra voce sulle stesse campagne (non della stessa pipeline),
+        con la voce che blocca: serve a dire perché si aspetta (es. «dopo Black Friday»)."""
         ids = set(e["campaign_id"].split("|")) - {""}
-        dates = [b["until"] for b in blocks if b["id"] != e["id"] and b["until"]
+        found = [b for b in blocks if b["id"] != e["id"] and b["until"]
                  and (not e["pipeline"] or b["pipeline"] != e["pipeline"])
                  and ids & set(b["campaign_id"].split("|"))]
-        return max(dates) + timedelta(days=1) if dates else None  # "fino al" è compreso
+        if not found:
+            return None
+        b = max(found, key=lambda x: x["until"])
+        return b["until"] + timedelta(days=1), b  # "fino al" è compreso
 
     def who_acts(e: dict) -> str:
         if e["status"] == "approvata" or e["is_due"]:
@@ -224,10 +228,13 @@ def _todo(plan, status: list, log: list, today: date, all_log: list | None = Non
         e["who"] = who
         e["waits"] = register.blockers(e, all_log)
         # una decisione si può prendere subito; è l'esecuzione che aspetta la fine del blocco
+        block = blocked_until(e) if e["kind"] == "modifica" and who == "Tu" else None
         dates = [d for d in (e["start"] if e["start"] and e["start"] > today else None,
-                             blocked_until(e) if e["kind"] == "modifica" and who == "Tu"
-                             else None) if d]
+                             block[0] if block else None) if d]
         e["after"] = max(dates) if dates else None
+        # chi fa aspettare: la pipeline del blocco, se la data viene da lì
+        e["after_pipeline"] = (block[1]["pipeline"] if block and e["after"] == block[0]
+                               else "")
         if e["waits"] or e["after"] or who == "Claude":
             later.append(e)
         elif who == "Tu":
@@ -241,7 +248,8 @@ def _todo(plan, status: list, log: list, today: date, all_log: list | None = Non
                          "why": "È in un test." if s["in_test"] else "È in apprendimento: "
                          "ogni modifica lo fa ripartire.", "until": s["until"]})
     for e in register.dont_touch(log, today):
-        hold.append({"what": e["campaign_name"], "why": e["why"], "until": e["until"]})
+        hold.append({"what": e["campaign_name"], "why": e["why"], "until": e["until"],
+                     "pipeline": e["pipeline"]})
     for e in entries:
         if e["status"] == "applicata" and e["kind"] == "modifica" and not e["is_due"]:
             hold.append({"what": e["campaign_name"],
@@ -257,6 +265,8 @@ def _todo(plan, status: list, log: list, today: date, all_log: list | None = Non
 
 
 SEV_OF_PRIORITY = {1: "critico", 2: "attenzione", 3: "info"}
+# etichetta delle attività che il Copilota propone da solo, dalle regole (non da un brief)
+COPILOTA = {"id": "copilota", "text": "Copilota", "kind": "copilota", "until": None}
 PLATFORM_LABEL = {"google": "Google Ads", "meta": "Meta Ads"}
 WHO_LABEL = {"Tu": "Tocca a te", "Specialist": "Specialist", "Senior": "Senior",
              "Regola": "Regola"}
@@ -276,6 +286,15 @@ def client_board(slug: str, as_of: date | None = None) -> dict:
     view = AsOfSource(source, as_of) if as_of else source
     today = as_of or date.today()
     log_all = _safe(view, "change_log")
+    labels = {b["id"]: brief.label(b) for b in brief.load(client_dir(slug))}
+
+    def label_of(pipeline: str | None) -> dict:
+        """Da dove nasce la voce: il brief della pipeline, oppure il Copilota dalle regole."""
+        if pipeline:
+            return labels.get(pipeline) or {"id": pipeline, "text": pipeline, "kind": "promo",
+                                            "until": None}
+        return COPILOTA
+
     accounts, items, blocked = [], [], []
     for a in source.read("accounts"):
         th = load_thresholds(a["client"])
@@ -287,17 +306,17 @@ def client_board(slug: str, as_of: date | None = None) -> dict:
             blocked.append({"a": a, "headline": plan.headline})
 
         def add(group: str, who: str, kind: str, obj, sev: str, uid: str, sub: str,
-                right: str, a=a) -> None:
+                right: str, a=a, label: dict | None = None) -> None:
             items.append({"uid": uid, "group": group, "who": who, "kind": kind, "obj": obj,
                           "sev": sev, "a": a, "sub": sub, "right": right, "slug": slug,
-                          "client": client_label(slug)})
+                          "client": client_label(slug), "label": label})
 
         def add_x(x: dict, group: str, who: str, n: int, acc=acc, a=a, th=th) -> None:
             if "task" in x:
                 t = x["task"]
                 add(group, who, "task", t, SEV_OF_PRIORITY.get(t.priority, "info"),
                     _uid("t", acc, group, str(n)), f"{PLATFORM_LABEL[a['platform']]} · "
-                    f"{a['name']} · {t.module}", WHO_LABEL.get(who, who))
+                    f"{a['name']} · {t.module}", WHO_LABEL.get(who, who), label=COPILOTA)
             else:
                 e = x["entry"]
                 sev = ("critico" if e["is_due"] else "info" if group == "later"
@@ -316,8 +335,12 @@ def client_board(slug: str, as_of: date | None = None) -> dict:
                 if e["is_due"]:  # esito calcolato, da confermare chiudendo la verifica
                     e["outcome"] = outcome.evaluate(view, e, th, log_all)
                 if e["pipeline"]:
-                    sub = f"{e['pipeline']} · passo {e['step']} · " + sub
-                add(group, who, "entry", e, sev, _uid("r", e["id"]), sub, right)
+                    sub = f"passo {e['step']} · " + sub
+                if e.get("after_pipeline"):
+                    e["after_label"] = label_of(e["after_pipeline"])["text"]
+                    right = f"dopo {e['after_label']}"
+                add(group, who, "entry", e, sev, _uid("r", e["id"]), sub, right,
+                    label=label_of(e["pipeline"]))
 
         if plan.blocked:
             for n, t in enumerate(plan.tasks):
@@ -338,12 +361,15 @@ def client_board(slug: str, as_of: date | None = None) -> dict:
                 add("esito", "", "entry", e,
                     "critico" if e["outcome"] and e["outcome"]["verdict"] == "bad" else "info",
                     _uid("r", e["id"]), f"{PLATFORM_LABEL[a['platform']]} · "
-                    f"{e['campaign_name']}", verdict)
+                    f"{e['campaign_name']}", verdict, label=label_of(e["pipeline"]))
         for n, h in enumerate(todo["hold"]):
             add("hold", "", "hold", h, "info", _uid("h", acc, str(n)),
                 f"{PLATFORM_LABEL[a['platform']]} · {a['name']}",
-                f"fino al {h['until']:%d/%m}" if h["until"] else "in corso")
+                f"fino al {h['until']:%d/%m}" if h["until"] else "in corso",
+                label=label_of(h["pipeline"]) if h.get("pipeline") else None)
     sev_rank = {"critico": 0, "attenzione": 1, "info": 2}
+    used = {i["label"]["id"] for i in items if i["label"]}
+    briefs_used = [lab for lid, lab in labels.items() if lid in used]
     group_rank = {"mine": 0, "decide": 1, "later": 2, "hold": 3, "esito": 4}
     order = {a["a"]["account_id"]: i for i, a in enumerate(accounts)}
     items.sort(key=lambda i: (order[i["a"]["account_id"]], group_rank[i["group"]],
@@ -351,6 +377,7 @@ def client_board(slug: str, as_of: date | None = None) -> dict:
     open_items = [i for i in items if i["group"] in ("mine", "decide")]
     busy = {i["a"]["account_id"] for i in open_items}
     return {"source": source, "accounts": accounts, "items": items, "blocked": blocked,
+            "briefs": briefs_used,
             "stats": {"open": len(open_items),
                       "mine": sum(i["group"] == "mine" for i in items),
                       "decide": sum(i["group"] == "decide" for i in items),
@@ -420,6 +447,8 @@ def all_boards(as_of: date | None = None) -> dict:
     stats["quiet"] = sum(b["stats"]["open"] == 0 for _, b in boards)
     stats["clients"] = len(boards)
     return {"clients": [{"slug": s, "label": client_label(s), "board": b} for s, b in boards],
+            "briefs": [{**lab, "client": client_label(s)} for s, b in boards
+                       for lab in b["briefs"]],
             "items": items, "stats": stats,
             "blocked": [{**x, "client": client_label(s)} for s, b in boards for x in b["blocked"]]}
 
