@@ -14,5 +14,16 @@ Portare in produzione il mockup (`docs/mockup.html`) con i dati veri, **senza sc
   - copia delle negative keyword pronte da incollare.
 - Link diretto all'oggetto nella piattaforma (campagna, ad set, annuncio) per ogni attività.
 
+## Ponte verso la chat: "Fallo in chat"
+L'advertiser legge nell'interfaccia e, dalla fase 08, scrive in Claude Code. Non deve ricostruire il contesto a mano.
+
+- Ogni attività ha un pulsante **"Fallo in chat"** che copia negli appunti una richiesta pronta, con l'identificativo dell'attività:
+  `Esegui l'attività T-2026-1127-0042 (Rattix, Google Ads): abbassa il target CPA di Moto B2C.`
+  Se Claude Code offre un link per aprire una sessione con un messaggio già scritto, il pulsante usa quello (da verificare); altrimenti copia e mostra "Incolla in Claude Code".
+- In chat la skill legge l'attività con `get_task(task_id)` dall'MCP del Copilota (fase 07): finding, numeri, valore proposto, livello, passi, "non fare". La chat non chiede niente che l'interfaccia sa già.
+- Prima della fase 08 il pulsante esiste lo stesso: la chat spiega i passi e risponde ai dubbi, ma la modifica la fa l'advertiser in piattaforma.
+- Dopo la modifica (fase 08) l'hook `PostToolUse` scrive il `task_id` nel `change_log` e segna l'attività come fatta. L'advertiser non la segna due volte e l'esito (fase 05) parte da solo.
+- Attività `serve_senior`: il pulsante diventa "Chiedi l'ok al senior". La richiesta in coda porta lo stesso `task_id`, e il senior la esegue dalla sua chat con la stessa richiesta pronta.
+
 ## Fatto quando
 Gli advertiser pilota usano l'interfaccia ogni giorno al posto dei loro fogli o note.

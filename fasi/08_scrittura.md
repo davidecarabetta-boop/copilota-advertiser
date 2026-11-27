@@ -30,7 +30,7 @@ Azioni `serve_senior` chieste da un advertiser: blocco + creazione della richies
 Avviso Meta: se la modifica può far ripartire l'apprendimento, l'hook risponde con una richiesta di conferma esplicita.
 
 ## Hook `PostToolUse` (`hooks/log.py`)
-Scrive in `change_log`: utente, account, strumento, argomenti, valore prima (letto dal PreToolUse), valore dopo, finding di origine, esito. Da qui:
+Scrive in `change_log`: utente, account, strumento, argomenti, valore prima (letto dal PreToolUse), valore dopo, finding di origine, `task_id`, esito. Se c'è il `task_id`, segna l'attività come fatta e fa partire il controllo dell'esito (fase 05). Da qui:
 - **Annulla** entro 7 giorni: il Copilota propone la modifica inversa, che ripassa dagli hook.
 - Report settimanale per il senior delle modifiche fatte.
 

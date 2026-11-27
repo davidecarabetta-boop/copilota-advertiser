@@ -92,6 +92,18 @@ misurazione:
   quota_brand_in_pmax_alert_pct: 15
   quota_clienti_esistenti_meta_alert_pct: 25
 
+esito:                                  # esito delle attività fatte (fase 05)
+  giorni_controllo:                     # mai prima di raffreddamento e apprendimento
+    target_offerta: 14
+    budget: 14
+    creativita: 10
+    esclusioni: 14
+    struttura: 21
+    default: 14
+  variazione_min_pct: 10                # sotto = "nessun effetto"
+  scarto_min_vs_resto_account_pct: 5    # deve fare meglio del resto dell'account di almeno questo
+  conversioni_min_per_giudicare: 30     # nei giorni dopo, sull'oggetto; sotto = "non giudicabile"
+
 awareness:                              # scala awareness (fase 04). Obiettivi per cliente in config/clienti/<cliente>.yaml
   attenzione_migliorata_pct: 10         # CPM video in calo o ThruPlay per € in salita di almeno il 10% sul riferimento
   ricerca_brand_ferma_sotto_pct: 5      # clic sulle ricerche brand cresciuti meno del 5% sul riferimento
