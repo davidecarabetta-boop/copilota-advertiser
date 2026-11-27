@@ -95,6 +95,11 @@ test:
   conversioni_min_per_variante: 100
   differenza_minima_rilevabile_max_pct: 15   # se il test non può rilevare almeno il 15%, non proporlo
 
+apprendimento:                          # apprendimento bloccato (regola apprendimento_bloccato)
+  meta_max_giorni: 14                   # oltre, un ad set in apprendimento non è più da proteggere (SearchOn)
+  meta_risultati_settimana: 50          # ufficiale Meta: circa 50 risultati nella settimana dopo l'ultima modifica significativa
+  google_max_giorni: 7                  # ufficiale Google: lo stato «Apprendimento» dura al massimo 7 giorni
+
 registro:
   riproponi_scartate_dopo_giorni: 60    # un'attività del Copilota scartata torna dopo 60 giorni, se è ancora vera
 

@@ -249,6 +249,27 @@ proposte:
       - "Quando la nuova ha almeno 7 giorni di spesa, metti in pausa la vecchia"
     verifica: {dopo_giorni: 14, cosa: "CTR della nuova versione vicino al picco della vecchia e frequenza sotto 3"}
 
+  apprendimento_bloccato:
+    stato: proposta 2026-11-27
+    azione: struttura_campagne
+    livello: decide_specialist          # budget, pubblico, accorpamento: lo specialist sceglie la leva
+    titolo: Sbloccare un ad set fermo in apprendimento
+    perche: >-
+      Un ad set in apprendimento si protegge per i primi giorni. Se non arriva a circa 50
+      risultati nella settimana dopo l'ultima modifica significativa, Meta lo mette in
+      «Apprendimento limitato» e da lì non esce da solo: proteggerlo lo lascia fermo. Su Google lo
+      stato «Apprendimento» dura al massimo 7 giorni: se il dato dice di più, il dato non torna.
+    proponi_se:
+      - {id: in_apprendimento, testo: "L'oggetto è in apprendimento"}
+      - {id: bloccato, testo: "È in «Apprendimento limitato», o in apprendimento da più dei giorni in soglie.yaml (Meta 14, Google 7)", piattaforma: meta.fase_apprendimento}
+    non_proporre_se:
+      - {id: in_test, testo: "L'oggetto è in un test in corso"}
+    procedura:
+      - "Guarda quanti risultati fa a settimana contro i circa 50 che servono"
+      - "Scegli una leva, una sola: più budget (a passi del 20%), pubblico più ampio, unire ad set simili, un evento di ottimizzazione più frequente"
+      - "Dopo la modifica aspetta una settimana prima di cambiare altro"
+    verifica: {dopo_giorni: 7, cosa: "L'ad set esce dall'apprendimento o i risultati a settimana salgono verso 50"}
+
   ticket_analytics:
     stato: confermata 2026-11-22
     azione: null

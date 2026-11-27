@@ -20,7 +20,7 @@ from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from copilota import apply, brief, creative_review, dismissed, outcome, profile, register
+from copilota import apply, brief, creative_review, dismissed, learning, outcome, profile, register
 from copilota.campaigns import campaign_quality, judge, read_kpis, volume_check
 from copilota.config import CONFIG_DIR, load_thresholds
 from copilota.creative import analyze_account
@@ -112,8 +112,12 @@ def evaluate(source, account: dict, as_of: date | None) -> dict:
                 if account["platform"] == "meta" else [])
     cq = campaign_quality(source, account)
     kpis = read_kpis(source)
+    today = as_of or date.today()
     status = [s for s in _safe(source, "object_status")
               if s["account_id"] == account["account_id"]]
+    # apprendimento bloccato: non si protegge più, diventa un'attività (copilota.learning)
+    stuck = [s for s in status if learning.is_stuck(s, account["platform"], th, today)]
+    status = [s for s in status if s not in stuck]
     blocked_ids = {s["campaign_id"] or s["object_id"] for s in status
                    if s["learning"] or s["in_test"]}
     camp = {"blocked_ids": blocked_ids} if status else None
@@ -123,7 +127,8 @@ def evaluate(source, account: dict, as_of: date | None) -> dict:
                 "blocked_ids": blocked_ids if status else None,
                 "volume": volume_check(source, account, th, kpis)}
     plan = build_plan(account, checks, findings, camp)
-    today = as_of or date.today()
+    if not plan.blocked:
+        plan.tasks += learning.tasks(account, stuck, th, today, plan.waiting)
     # attività scartate da chi decide: fuori da «Da fare» finché lo scarto vale (i ticket no)
     gone = dismissed.active(_safe(source, "task_dismissals"), account["account_id"], today)
     hidden = [(t, gone[dismissed.key(t.rule, t.title)]) for t in plan.tasks

@@ -218,6 +218,26 @@ Quando le stesse persone vedono troppe volte lo stesso annuncio, il tasso di cli
 
 **Verifica:** dopo 14 giorni — CTR della nuova versione vicino al picco della vecchia e frequenza sotto 3
 
+### `apprendimento_bloccato` — Sbloccare un ad set fermo in apprendimento
+
+**Livello:** Decide lo specialist · **Stato:** proposta 2026-11-27
+
+Un ad set in apprendimento si protegge per i primi giorni. Se non arriva a circa 50 risultati nella settimana dopo l'ultima modifica significativa, Meta lo mette in «Apprendimento limitato» e da lì non esce da solo: proteggerlo lo lascia fermo. Su Google lo stato «Apprendimento» dura al massimo 7 giorni: se il dato dice di più, il dato non torna.
+
+**Si propone solo se:**
+- L'oggetto è in apprendimento
+- È in «Apprendimento limitato», o in apprendimento da più dei giorni in soglie.yaml (Meta 14, Google 7)
+
+**Non si propone se:**
+- L'oggetto è in un test in corso
+
+**Come si fa:**
+1. Guarda quanti risultati fa a settimana contro i circa 50 che servono
+2. Scegli una leva, una sola: più budget (a passi del 20%), pubblico più ampio, unire ad set simili, un evento di ottimizzazione più frequente
+3. Dopo la modifica aspetta una settimana prima di cambiare altro
+
+**Verifica:** dopo 7 giorni — L'ad set esce dall'apprendimento o i risultati a settimana salgono verso 50
+
 ### `ticket_analytics` — Aprire un ticket al team analytics
 
 **Livello:** Puoi farlo (advertiser) · **Stato:** confermata 2026-11-22

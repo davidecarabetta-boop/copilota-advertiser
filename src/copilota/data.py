@@ -115,6 +115,9 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "account_id": str, "object_type": str, "object_id": str, "object_name": str,
         "campaign_id": str, "learning": _bool, "in_test": _bool, "until": _opt(date.fromisoformat),
         "note": str,
+        # da quando è in apprendimento (Meta: ultima modifica significativa) e lo stato della
+        # piattaforma: "" | apprendimento | limitato (Meta: Apprendimento limitato)
+        "learning_since": _opt(date.fromisoformat), "learning_status": str,
     },
     # Spesa per campagna in un periodo (serve a confrontare con i lead maturi del CRM)
     "campaign_period": {
@@ -139,6 +142,7 @@ SCHEMAS["task_dismissals"] = {
 # Colonne aggiunte dopo: se il CSV non le ha ancora, si leggono vuote.
 OPTIONAL_COLUMNS: dict[str, set[str]] = {
     "change_log": {"pipeline", "step", "depends", "executor", "start", "change"},
+    "object_status": {"learning_since", "learning_status"},
 }
 
 Row = dict[str, Any]
