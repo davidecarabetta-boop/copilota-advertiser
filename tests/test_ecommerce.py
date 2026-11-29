@@ -85,7 +85,8 @@ def _source(platform_conv: float, ga4_orders: int):
                           "consent_mode_v2": True, "consent_rate_pct": None,
                           "consent_rate_prev_pct": None, "optimization_event": "Profit",
                           "crm_quality_feedback": None, "crm_last_upload": None,
-                          "customer_match_updated": None}],
+                          "customer_match_updated": None,
+                          "verified_on": END - timedelta(days=10), "verified_by": ""}],
         campaign_snapshot=[snap("1", "PMax olive", 3000, 9000, 4.0)],
         ga4_daily=[{"date": END - timedelta(days=i), "client": "SHOP", "source": "google",
                     "sessions": 1000, "transactions": ga4_orders, "revenue": 1000.0}

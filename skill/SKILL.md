@@ -59,6 +59,13 @@ Quando si chiede di analizzare, giudicare o "fare le schede" delle creatività d
 3. Aprire la scheda Creatività dell'app: le schede compaiono con i numeri e il confronto con la campagna; se una scheda ha valori non ammessi, l'app lo segnala.
 4. In chat: per le 2–3 creatività con più spesa, cosa funziona, cosa la indebolisce e il primo test da fare. Ricordare che le schede sono da confermare.
 
+## Procedura: diagnosi «da fare con Claude»
+
+Quando si incolla una richiesta copiata dalla checklist di una campagna (pagina Campagne dell'app).
+1. Seguire [riferimenti/diagnosi_chat.md](riferimenti/diagnosi_chat.md): dati solo dagli MCP, periodo dichiarato.
+2. Chiudere sempre con il blocco `diagnosi:` richiesto, con **una** misura e tutti i numeri citati in `numeri`.
+3. L'esito (ok, attenzione, problema) non lo decide Claude: lo calcola l'app con le soglie di `config/diagnosi.yaml → esiti_chat`.
+
 ## Formato delle istruzioni per l'advertiser
 Per ogni azione: **cosa succede / perché / come fare / cosa non fare**, frasi brevi, niente gergo non spiegato. Il livello (`puoi_farlo`, `serve_senior`, `vietato`) si prende da `config/regole.yaml`; un'azione che lì non c'è non si propone.
 

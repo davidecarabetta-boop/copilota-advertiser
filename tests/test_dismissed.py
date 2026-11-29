@@ -42,13 +42,14 @@ def test_dismissed_task_leaves_todo_and_waits(tmp_path):
     app.state.data_root = tmp_path
     try:
         c = TestClient(app)
+        c.post("/entra", data={"name": "Sara", "role": "senior"})
         page = c.get("/c/demo").text
         form = re.search(r'action="/a/demo/(\w+)/scarta".*?name="rule" value="([^"]*)">'
                          r'<input type="hidden" name="title" value="([^"]*)">', page, re.S)
         assert form, "nessuna attività scartabile nei dati di prova"
         acc, rule, title = form[1], form[2], html.unescape(form[3])
         r = c.post(f"/a/demo/{acc}/scarta", data={"rule": rule, "title": title,
-                                                    "who": "Senior", "note": "deciso col cliente"},
+                                                    "note": "deciso col cliente"},
                    follow_redirects=False)
         assert r.status_code == 303 and "scartata" in r.headers["location"]
         page = c.get("/c/demo").text

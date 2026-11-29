@@ -132,10 +132,17 @@ def test_register_actions(client):
     assert group_of(page, "Aggiungi asset") == "mine"
     assert group_of(page, "Negative") == "later"  # campagna bloccata: non è tra le cose di oggi
     url = "/a/demo/1000000001/registro/T-1"
+    r = c.post(url, data={"action": "approva"}, follow_redirects=False)  # senza nome: si entra
+    assert r.headers["location"].startswith("/entra")
+    c.post("/entra", data={"name": "Anna", "role": "advertiser", "back": "/oggi"})
     r = c.post(url, data={"action": "applicata"})  # non ancora approvata
     assert "non si pu" in r.text and register.read(folder)[1]["status"] == "proposta"
+    r = c.post(url, data={"action": "approva"})  # la decide lo specialist
+    assert "la decide Specialist" in r.text and register.read(folder)[1]["status"] == "proposta"
+    c.post("/entra", data={"name": "Sara", "role": "specialist", "back": "/oggi"})
     c.post(url, data={"action": "approva", "note": "ok specialist"})
-    assert register.read(folder)[1]["status"] == "approvata"
+    e1 = register.read(folder)[1]
+    assert e1["status"] == "approvata" and e1["decided_by"] == "Sara" and "(Sara)" in e1["note"]
     c.post("/a/demo/1000000001/registro/T-2", data={"action": "fatta"})
     assert register.read(folder)[2]["status"] == "applicata"
     page = c.get("/c/demo").text  # applicata: ora è tra le cose da non toccare
@@ -163,6 +170,7 @@ def test_outcome_shown_when_check_is_due(client):
     assert re.search(r'name="result"[^>]*value="(Ha funzionato|Peggiorato|Nessun effetto|'
                      r'Non giudicabile)\. Conversioni', page_)
     # chiusa la verifica, l'esito resta tra gli "Esiti delle modifiche"
+    c.post("/entra", data={"name": "Anna", "role": "advertiser"})
     c.post("/a/demo/1000000001/registro/E-1", data={"action": "verificata", "result": "ok"})
     page_ = c.get("/c/demo").text
     assert 'data-group="esito"' in page_ and "Esito calcolato" in page_
@@ -198,3 +206,32 @@ def test_creative_assets_table(tmp_path):
         assert client.get("/c/demo/creativita/img/..%2Faccounts.csv").status_code == 404
     finally:
         del webapp.app.state.data_root
+
+
+def test_users_file_limits_login(client, tmp_path):
+    """Con data/utenti.yaml entra solo chi è nel file, con il suo ruolo."""
+    c, folder = client
+    users = folder.parent / "utenti.yaml"
+    users.write_text("- {nome: Sara, ruolo: senior}" + chr(10), encoding="utf-8")
+    r = c.post("/entra", data={"name": "Intruso", "role": "senior"}, follow_redirects=False)
+    assert "msg=" in r.headers["location"]
+    c.post("/entra", data={"name": "Sara", "role": "senior"})
+    assert "Sara" in c.get("/oggi").text
+
+
+def test_chat_finding_is_saved_only_if_numbers_check_out(client):
+    from copilota.data import CsvSource
+
+    c, folder = client
+    c.post("/entra", data={"name": "Sara", "role": "specialist"})
+    reply = ("diagnosi:\n  verifica: termini_ricerca\n  campagna_id: \"g2\"\n"
+             "  periodo: {dal: 2026-10-23, al: 2026-11-21}\n  misura: 12\n"
+             "  numeri: {spesa: 400}\n  sintesi: \"Il 12% di 400 € va su termini inutili.\"\n")
+    url = "/c/demo/diagnosi"
+    data = {"account": "1000000001", "back": "/c/demo/campagne?account=1000000001"}
+    r = c.post(url, data={**data, "text": reply.replace("400 €", "500 €")})
+    assert "Diagnosi non salvata" in r.text and "500" in r.text
+    r = c.post(url, data={**data, "text": reply})
+    assert "Diagnosi salvata" in r.text
+    rows = CsvSource(folder).read("chat_findings")
+    assert rows[0]["saved_by"] == "Sara" and rows[0]["measure"] == 12.0

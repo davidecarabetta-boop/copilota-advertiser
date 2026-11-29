@@ -50,8 +50,16 @@
       <ul class="plain" style="margin-top:10px">{% for f in c.diagnosis %}
         <li><span class="pill {{ {'ok':'ok','attenzione':'warn','problema':'bad'}.get(f.state, '') }}">{{ f.state }}</span> <b>{{ f.text }}</b>{% if not f.base %} <span class="muted">(se serve)</span>{% endif %}
           {% if f.detail %}<p class="muted">{{ f.detail }}</p>{% endif %}
-          {% if f.ask %}<div class="ticket"><textarea id="ask-{{ key }}-{{ loop.index }}" rows="2" readonly>Campagna «{{ c.campaign_name }}» ({{ 'Google Ads ' if c.platform == 'google' else 'Meta ' }}{{ c.account_id }}, id {{ c.campaign_id }}). {{ f.ask }}</textarea>
-            <div><button class="btn" type="button" data-copy="ask-{{ key }}-{{ loop.index }}">Copia la richiesta per Claude</button></div></div>{% endif %}
+          {% if f.ask %}<details{% if not f.saved %} open{% endif %}><summary>{{ 'Rifai la diagnosi con Claude' if f.saved else 'Fai la diagnosi con Claude' }}</summary>
+            <div class="ticket"><textarea id="ask-{{ key }}-{{ loop.index }}" rows="7" readonly>Campagna «{{ c.campaign_name }}» ({{ 'Google Ads ' if c.platform == 'google' else 'Meta ' }}{{ c.account_id }}, id {{ c.campaign_id }}). {{ f.ask }}</textarea>
+            <div><button class="btn" type="button" data-copy="ask-{{ key }}-{{ loop.index }}">Copia la richiesta per Claude</button></div></div>
+            {% if f.check and not al %}<form method="post" action="/c/{{ slug }}/diagnosi" class="form-grid" style="margin-top:8px">
+              <input type="hidden" name="account" value="{{ c.account_id }}"><input type="hidden" name="back" value="/c/{{ slug }}/campagne?account={{ c.account_id }}">
+              <label>Incolla qui la risposta di Claude (con il blocco «diagnosi:») <textarea name="text" rows="5" required></textarea></label>
+              <div><button class="btn" type="submit">Salva la diagnosi</button></div>
+            </form>
+            <p class="muted">Il Copilota controlla che ogni numero della sintesi stia nei numeri dichiarati e dà l'esito con le soglie di <code>diagnosi.yaml</code>.</p>{% endif %}
+          </details>{% endif %}
         </li>{% endfor %}</ul>
     </details>
   {% endmacro %}

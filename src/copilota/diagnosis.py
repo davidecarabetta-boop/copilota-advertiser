@@ -6,11 +6,12 @@ non disponibile.
 """
 
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 from functools import lru_cache
 
 import yaml
 
+from copilota import chat_findings
 from copilota.config import CONFIG_DIR
 from copilota.data import DataSource, Row
 
@@ -38,6 +39,8 @@ class Finding:
     state: str
     detail: str
     ask: str | None = None
+    check: str = ""  # id della verifica in diagnosi.yaml (per salvare la risposta di Claude)
+    saved: dict | None = None  # diagnosi in chat già salvata e ancora valida
 
 
 def _safe(source: DataSource, table: str) -> list:
@@ -48,14 +51,27 @@ def _safe(source: DataSource, table: str) -> list:
 
 
 def diagnose(source: DataSource, c: Row, th: dict, quality: dict | None,
-             creative_findings: list) -> list[Finding]:
+             creative_findings: list, today: date | None = None) -> list[Finding]:
     """Checklist compilata per una campagna selezionata (`c` è una riga di selection.select)."""
     cfg = checklists()
     kind = cfg["tipi"].get(c["campaign_type"], {"verifiche": []})
+    saved = _safe(source, chat_findings.TABLE)
+    days = (th.get("diagnosi_chat") or {}).get("valida_giorni", 30)
+    today = today or date.today()
     out = []
     for v in cfg["comuni"] + kind["verifiche"]:
         if v["fonte"] == "chat":
-            out.append(Finding(v["testo"], v["base"], CHAT, "", v.get("chiedi")))
+            ask = chat_findings.prompt(v.get("chiedi") or "", v["id"], c["campaign_id"], cfg)
+            done = chat_findings.latest(saved, c["campaign_id"], v["id"], today, days)
+            if done:
+                state = chat_findings.state(cfg, v["id"], done["measure"])
+                detail = (f"{done['summary']} (Diagnosi in chat del {done['saved']:%d/%m}"
+                          + (f" di {done['saved_by']}" if done["saved_by"] else "")
+                          + f", dati dal {done['date_from']:%d/%m} al {done['date_to']:%d/%m}"
+                          + (f", fonte: {done['source']}" if done["source"] else "") + ".)")
+                out.append(Finding(v["testo"], v["base"], state, detail, ask, v["id"], done))
+            else:
+                out.append(Finding(v["testo"], v["base"], CHAT, "", ask, v["id"]))
             continue
         state, detail = _auto(v["id"], source, c, th, quality, creative_findings)
         text = v["testo"]

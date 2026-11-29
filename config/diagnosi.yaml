@@ -46,3 +46,17 @@ tipi:
       - {id: stanchezza, base: true, fonte: auto, testo: "Creatività stanche (semaforo)"}
       - {id: pubblico, base: false, fonte: chat, testo: "Pubblico e Advantage+: sovrapposizioni, esclusioni dei clienti",
          chiedi: "Per gli ad set attivi di questa campagna, dimmi pubblico, Advantage+ audience, esclusioni e se si sovrappongono"}
+
+# Diagnosi fatte in chat: Claude risponde sempre nello stesso formato (src/copilota/chat_findings.py,
+# skill/riferimenti/diagnosi_chat.md) con UNA misura per verifica. Il Copilota salva la risposta,
+# controlla che ogni numero della sintesi stia tra i numeri dichiarati e dà l'esito con queste soglie.
+# Una diagnosi vale soglie.yaml → diagnosi_chat.valida_giorni, poi torna «da fare con Claude».
+# Soglie: proposta da calibrare con lo specialist (2026-11-29).
+esiti_chat:
+  termini_ricerca: {misura: "Quota della spesa su termini senza conversioni o fuori tema (%)", attenzione_da: 10, problema_da: 20}
+  annunci:         {misura: "Quota degli annunci RSA con efficacia scarsa o media (%)", attenzione_da: 1, problema_da: 50}
+  canali:          {misura: "Quota della spesa fuori da Search e Shopping (%)", attenzione_da: 40, problema_da: 60}
+  brand:           {misura: "Quota delle conversioni da ricerche del brand (%)", attenzione_da: 15, problema_da: 30}
+  asset:           {misura: "Asset group senza video verticale o con asset mancanti (numero)", attenzione_da: 1, problema_da: 3}
+  creativita:      {misura: "Quota della spesa su annunci stanchi (%)", attenzione_da: 20, problema_da: 50}
+  pubblico:        {misura: "Quota della spesa su clienti esistenti o pubblici sovrapposti (%)", attenzione_da: 25, problema_da: 40}

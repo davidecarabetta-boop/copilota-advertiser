@@ -32,6 +32,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "optimization_event": str, "crm_quality_feedback": _bool,
         "crm_last_upload": _opt(date.fromisoformat),
         "customer_match_updated": _opt(date.fromisoformat),
+        "verified_on": _opt(date.fromisoformat), "verified_by": str,
     },
     # Totali del periodo per azione di conversione (Google): per capire su cosa si ottimizza
     "ga_conversion_actions": {
@@ -123,7 +124,14 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "pipeline": str, "step": _opt(int), "depends": str, "executor": str,
         "start": _opt(date.fromisoformat),
         # modifica strutturata per Editor e per il prompt MCP (JSON, vedi copilota.apply)
-        "change": str,
+        "change": str, "decided_by": str,
+    },
+    # Diagnosi fatte in chat con Claude e salvate dall'app (copilota.chat_findings)
+    "chat_findings": {
+        "account_id": str, "campaign_id": str, "check_id": str,
+        "date_from": date.fromisoformat, "date_to": date.fromisoformat, "measure": float,
+        "numbers": str, "summary": str, "source": str, "saved": date.fromisoformat,
+        "saved_by": str,
     },
     # KPI dello specialist per piattaforma e linea di business (es. meta / AUTO_B2C), su due
     # livelli: adv (target_cpa, confrontato col CPA di piattaforma) e business (costi dal CRM)
@@ -163,9 +171,11 @@ SCHEMAS["task_dismissals"] = {
 
 # Colonne aggiunte dopo: se il CSV non le ha ancora, si leggono vuote.
 OPTIONAL_COLUMNS: dict[str, set[str]] = {
-    "change_log": {"pipeline", "step", "depends", "executor", "start", "change"},
+    "change_log": {"pipeline", "step", "depends", "executor", "start", "change",
+                   "decided_by"},
     "object_status": {"learning_since", "learning_status"},
     "campaign_snapshot": {"value_basis"},
+    "tracking_status": {"verified_on", "verified_by"},
 }
 
 Row = dict[str, Any]

@@ -34,6 +34,7 @@ segnali:
   offline_match_rate_min_pct: 50
   riconciliazione_su: conversione_di_linea   # non sul totale conversioni (doppi conteggi, YouTube, C2B); su Meta per dominio del pixel
   evento_lead_per_dominio: true              # rosso se un evento lead usato per ottimizzare conta più siti o paesi
+  tracciamento_verifica_max_giorni: 90       # lo stato del tracciamento inserito a mano vale 90 giorni, poi torna «da verificare» (proposta)
 
 # Qualità dei lead dal CRM (prova Rattix 24/11/2026). Il KPI dell'advertiser è il costo per lead avanzato,
 # non il CPL della piattaforma. Collegamento alle campagne via utm; ad set e annunci solo con utm_content.
@@ -212,7 +213,15 @@ apprendimento:                          # apprendimento bloccato (regola apprend
   google_max_giorni: 7                  # ufficiale Google: lo stato «Apprendimento» dura al massimo 7 giorni
 
 registro:
-  riproponi_scartate_dopo_giorni: 60    # un'attività del Copilota scartata torna dopo 60 giorni, se è ancora vera
+  riproponi_scartate_dopo_giorni: 60
+
+briefing:                               # fase 05: quante attività vede l'advertiser
+  max_attivita_account: 6               # al giorno per account; le altre aspettano (in «In attesa»)
+  # ordine: prima la priorità, poi dal macro al micro (account → campagna → creatività)
+  ordine_moduli: [Segnali, Vincoli, Valore, Post-click, Creatività]
+
+diagnosi_chat:                          # diagnosi fatte in chat con Claude e salvate nel Copilota
+  valida_giorni: 30                     # oltre, la diagnosi torna «da fare con Claude»    # un'attività del Copilota scartata torna dopo 60 giorni, se è ancora vera
 
 misurazione:
   quota_brand_in_pmax_alert_pct: 15

@@ -28,7 +28,10 @@
       <label>La qualità dei lead torna dal CRM {{ tri(p ~ 'crm_quality_feedback', t.crm_quality_feedback) }}</label>
       <label>Ultimo caricamento offline dal CRM <input type="date" name="{{ p }}crm_last_upload" value="{{ t.crm_last_upload or '' }}"></label>
       <label>Ultimo aggiornamento pubblico clienti <input type="date" name="{{ p }}customer_match_updated" value="{{ t.customer_match_updated or '' }}"></label>
+      <label>Verificato il <input type="date" name="{{ p }}verified_on" value="{{ t.verified_on or today }}"></label>
+      <label>Verificato da <input name="{{ p }}verified_by" value="{{ t.verified_by or (user.name if user else '') }}"></label>
     </div>
+    {% if t.verified_on %}<p class="muted">Ultima verifica il {{ t.verified_on.strftime('%d/%m/%Y') }}{% if t.verified_by %} da {{ t.verified_by }}{% endif %}. Lo stato vale {{ max_days }} giorni, poi torna «da verificare».</p>{% endif %}
   </section>
   {% endfor %}
   <div><button class="btn primary" type="submit">Salva</button></div>

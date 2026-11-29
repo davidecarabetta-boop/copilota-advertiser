@@ -63,12 +63,14 @@ tracking = [
      "capi_coverage_pct": "", "consent_mode_v2": "true", "consent_rate_pct": "72",
      "consent_rate_prev_pct": "74", "optimization_event": "lead_form",
      "crm_quality_feedback": "true", "crm_last_upload": "2026-11-20",
-     "customer_match_updated": "2026-11-10"},
+     "customer_match_updated": "2026-11-10", "verified_on": "2026-11-15",
+     "verified_by": "Team analytics"},
     {"account_id": META, "enhanced_conversions": "", "capi_active": "true",
      "capi_coverage_pct": "65", "consent_mode_v2": "", "consent_rate_pct": "",
      "consent_rate_prev_pct": "", "optimization_event": "lead",
      "crm_quality_feedback": "true", "crm_last_upload": "2026-11-20",
-     "customer_match_updated": "2026-09-01"},
+     "customer_match_updated": "2026-09-01", "verified_on": "2026-11-15",
+     "verified_by": "Team analytics"},
 ]
 
 # Google: (id, nome, tipo, budget, costo/giorno, clic/giorno, conversioni/giorno)

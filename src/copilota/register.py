@@ -79,7 +79,7 @@ def blockers(e: Row, entries: list[Row]) -> list[Row]:
 
 
 def apply_action(folder: Path, entry_id: str, action: str, today: date, note: str = "",
-                 result: str = "") -> Row:
+                 result: str = "", by: str = "") -> Row:
     """Cambia lo stato di una voce. Solleva ValueError se il passaggio non è ammesso."""
     entries = read(folder)
     e = next((x for x in entries if x["id"] == entry_id), None)
@@ -92,10 +92,12 @@ def apply_action(folder: Path, entry_id: str, action: str, today: date, note: st
     e["status"] = target
     if action in ("approva", "scarta", "fatta"):
         e["decided"] = today
+        e["decided_by"] = by
     if action in ("applicata", "fatta"):
         e["applied"] = today
     if note:
-        e["note"] = (e["note"] + " | " if e["note"] else "") + f"{today:%d/%m}: {note}"
+        who = f" ({by})" if by else ""
+        e["note"] = (e["note"] + " | " if e["note"] else "") + f"{today:%d/%m}{who}: {note}"
     if result:
         e["result"] = result
     write_table(folder, "change_log", entries)

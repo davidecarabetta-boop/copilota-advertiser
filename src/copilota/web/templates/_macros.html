@@ -45,11 +45,10 @@
     <form method="post" action="/a/{{ s or slug }}/{{ acc }}/scarta" class="form-row" style="margin-top:8px">
       <input type="hidden" name="rule" value="{{ t.rule or '' }}"><input type="hidden" name="title" value="{{ t.title }}">
       {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
-      <label>Chi decide <input name="who" placeholder="es. Specialist, Senior"></label>
       <label>Perché <input name="note" placeholder="es. budget per zona deciso con il cliente"></label>
       <div class="buttons"><button class="btn" name="action" value="scarta">Scarta</button></div>
     </form>
-    <p class="muted">Il Copilota non la ripropone per un po’: torna solo se è ancora vera.</p>
+    <p class="muted">Il Copilota non la ripropone per un po’: torna solo se è ancora vera. Nel registro resta il tuo nome.</p>
   </details>
   {% endif %}
 {% endmacro %}

@@ -4,6 +4,15 @@
 # ruoli: l'advertiser esegue; lo specialist decide KPI (per piattaforma e linea) e budget;
 #        il senior approva le modifiche delicate (struttura, strategia, esclusioni).
 
+# Chi può decidere cosa (fase 06). Nell'app ogni azione del registro porta il nome di chi la fa;
+# approvare o scartare una voce richiede un ruolo che arrivi al livello di chi decide.
+# Accesso: oggi si sceglie il nome in locale (nessuna password, solo prototipo); in hosting
+# Google Workspace SSO (decisione 2026-11-22) e il ruolo letto da data/utenti.yaml.
+ruoli:
+  advertiser: {nome: Advertiser, decide: [puoi_farlo]}
+  specialist: {nome: Specialist, decide: [puoi_farlo, decide_specialist]}
+  senior:     {nome: Senior, decide: [puoi_farlo, decide_specialist, serve_senior]}
+
 guardrail:
   blocco_se_segnali_rossi: true          # con dati rotti (rosso bloccante) l'unica azione ammessa è aprire un ticket; gli altri rossi diventano attività (decisione 2026-11-22)
   # Segnali rossi (prova 00b Rattix, 24/11/2026: il blocco totale fermava per sempre gli account lead gen senza CRM).

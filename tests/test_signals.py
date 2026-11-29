@@ -30,7 +30,8 @@ def tracking(**kw):
             "capi_coverage_pct": None, "consent_mode_v2": True, "consent_rate_pct": 70.0,
             "consent_rate_prev_pct": 72.0, "optimization_event": "lead_form",
             "crm_quality_feedback": True, "crm_last_upload": END,
-            "customer_match_updated": END}
+            "customer_match_updated": END, "verified_on": END - timedelta(days=10),
+            "verified_by": "Team analytics"}
     return {**base, **kw}
 
 
@@ -304,3 +305,13 @@ def test_no_merge_when_the_line_is_not_in_the_name():
     # senza naming a linee, la linea è il prodotto (rules.line_of): prodotti diversi non si
     # accorpano
     assert "Nessuna ha una campagna simile" in c.detail and "accorpare:" not in c.detail
+
+
+def test_old_tracking_verification_turns_manual_checks_unknown():
+    old = tracking(verified_on=END - timedelta(days=200))
+    checks = {c.name: c for c in run(track=old)}
+    assert checks["Verifica del tracciamento"].status is Status.YELLOW
+    assert checks["Enhanced Conversions"].status is Status.YELLOW  # non più verde
+    missing = {c.name: c for c in run(track=tracking(verified_on=None))}
+    assert "senza data di verifica" in missing["Verifica del tracciamento"].detail
+    assert "Verifica del tracciamento" not in {c.name for c in run()}

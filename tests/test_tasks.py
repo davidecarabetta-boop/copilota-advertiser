@@ -116,3 +116,18 @@ def test_unmatched_utm_is_not_a_task():
             "utm_lost": [("campagna-rinominata", 500)], "from": D, "to": D}
     plan = build_plan(ACC, [], [], camp)
     assert not any("UTM" in t.title for t in plan.tasks)
+
+
+def test_cap_keeps_six_tasks_and_puts_the_rest_in_waiting():
+    from copilota.config import load_thresholds
+    from copilota.tasks import Plan, Task, cap
+
+    def t(i, prio, module):
+        return Task(title=f"t{i}", module=module, level="puoi_farlo", priority=prio, cosa="",
+                    perche="", come=[], non_fare="", button="Fatto")
+    tasks = [t(i, 2, "Creatività") for i in range(5)] + [t(9, 2, "Segnali"), t(8, 1, "Valore"),
+                                                         t(7, 3, "Vincoli")]
+    plan = cap(Plan(False, "", tasks, [], []), load_thresholds())
+    assert [x.title for x in plan.tasks][:2] == ["t8", "t9"]  # priorità, poi dal macro al micro
+    assert len(plan.tasks) == 6 and len(plan.waiting) == 2
+    assert "t7" in [w.title for w in plan.waiting] and "tetto di 6" in plan.waiting[0].reasons[0]

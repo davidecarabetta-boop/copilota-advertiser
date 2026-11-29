@@ -189,6 +189,11 @@ def _conversion_rows(source: DataSource, platform: str, rows: list[Row]) -> list
     return out
 
 
+# Campi dello stato del tracciamento inseriti a mano: scaduta la verifica, valgono «non so».
+MANUAL_TRACKING = {"enhanced_conversions", "capi_active", "capi_coverage_pct", "consent_mode_v2",
+                   "consent_rate_pct", "consent_rate_prev_pct", "crm_quality_feedback"}
+
+
 def check_account(source: DataSource, account: Row, th: dict) -> list[Check]:
     acc, platform = account["account_id"], account["platform"]
     seg, vol = th["segnali"], th["volume"]
@@ -283,6 +288,19 @@ def check_account(source: DataSource, account: Row, th: dict) -> list[Check]:
     if not tracking:
         add("Tracking", "Stato del tracciamento", Status.YELLOW,
             "Stato del tracciamento non disponibile: " + UNKNOWN)
+    elif seg.get("tracciamento_verifica_max_giorni"):
+        # lo stato si inserisce a mano: senza una verifica recente non può dare un verde
+        checked, max_days = tracking.get("verified_on"), seg["tracciamento_verifica_max_giorni"]
+        who = f" da {tracking['verified_by']}" if tracking.get("verified_by") else ""
+        if checked is None:
+            add("Tracking", "Verifica del tracciamento", Status.YELLOW,
+                "Lo stato del tracciamento è stato inserito senza data di verifica: va "
+                "confermato dal team analytics.")
+        elif (today - checked).days > max_days:
+            add("Tracking", "Verifica del tracciamento", Status.YELLOW,
+                f"Stato del tracciamento verificato il {checked:%d/%m/%Y}{who}, più di "
+                f"{max_days} giorni fa: i controlli che lo usano tornano «da verificare».")
+            tracking = {k: (None if k in MANUAL_TRACKING else v) for k, v in tracking.items()}
 
     # Enhanced Conversions (Google) / CAPI (Meta)
     if tracking:

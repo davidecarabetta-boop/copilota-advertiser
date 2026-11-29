@@ -2,7 +2,7 @@
 
 Tool interno SearchOn che dice agli advertiser **cosa fare, account per account**, su Google Ads e Meta Ads. Il target è un advertiser poco esperto: il tool non chiede analisi, dà istruzioni pronte e blocca le azioni pericolose.
 
-Mockup di riferimento: `docs/mockup.html` (pubblicato anche come artefatto "Copilota Advertiser").
+Interfaccia: l'app locale in `src/copilota/web/` (avvio da `.claude/launch.json`). `docs/mockup.html` è la prima idea, superata dall'app: non va più seguito.
 
 ## Principio
 Le piattaforme oggi fanno da sole targeting, offerte e posizionamenti (PMax, AI Max, Demand Gen, Advantage+). Il lavoro dell'advertiser è dare all'algoritmo:
@@ -52,7 +52,7 @@ Si lavora una fase alla volta, nell'ordine dei file in `fasi/`. Ogni fase ha obi
 ## Stack (proposta, da confermare in fase 00)
 - Python 3.12, `google-ads`, `facebook-business`, `google-cloud-bigquery`, `pydantic`, `pyyaml`.
 - Dati su BigQuery (un dataset per l'intero tool, tabelle partizionate per data e con `account_id`).
-- Interfaccia: FastAPI + HTML/JS semplice, partendo dal mockup.
+- Interfaccia: FastAPI + Jinja, stesso linguaggio grafico di Ads Guardian.
 - MCP del Copilota (sola lettura): SDK Python ufficiale `mcp`. Per scrivere sulle piattaforme si usano gli MCP ufficiali.
 - Hook di guardrail: script Python in `hooks/`.
 - Hosting: Cloud Run + Cloud Scheduler (da confermare).

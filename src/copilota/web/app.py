@@ -23,6 +23,7 @@ from fastapi.templating import Jinja2Templates
 from copilota import (
     apply,
     brief,
+    chat_findings,
     creative_review,
     dismissed,
     learning,
@@ -30,17 +31,18 @@ from copilota import (
     postclick,
     profile,
     register,
+    roles,
     value,
 )
 from copilota.campaigns import campaign_quality, judge, read_kpis, volume_check
 from copilota.config import CONFIG_DIR, load_thresholds
 from copilota.creative import analyze_account
 from copilota.data import CsvSource, parse_rows, write_table
-from copilota.diagnosis import diagnose
-from copilota.rules import waiting_rules
+from copilota.diagnosis import checklists, diagnose
+from copilota.rules import proposals, waiting_rules
 from copilota.selection import select
 from copilota.signals import META_CONV_OBJECTIVES, check_account, lead_quality, quality_measured
-from copilota.tasks import build_plan
+from copilota.tasks import build_plan, cap
 
 DATA_ROOT = Path(__file__).parent.parent.parent.parent / "data"
 HERE = Path(__file__).parent
@@ -50,7 +52,7 @@ templates = Jinja2Templates(directory=HERE / "templates")
 
 TRACKING_BOOL = ["enhanced_conversions", "capi_active", "consent_mode_v2", "crm_quality_feedback"]
 TRACKING_NUM = ["capi_coverage_pct", "consent_rate_pct", "consent_rate_prev_pct"]
-TRACKING_DATE = ["crm_last_upload", "customer_match_updated"]
+TRACKING_DATE = ["crm_last_upload", "customer_match_updated", "verified_on"]
 SEMAFORO_CLASS = {"in ritardo": "bad", "prepara il cambio": "warn", "ok": "ok"}
 
 
@@ -160,6 +162,7 @@ def evaluate(source, account: dict, as_of: date | None) -> dict:
     hidden = [(t, gone[dismissed.key(t.rule, t.title)]) for t in plan.tasks
               if not t.ticket and dismissed.key(t.rule, t.title) in gone]
     plan.tasks = [t for t in plan.tasks if t not in [h[0] for h in hidden]]
+    cap(plan, th)  # massimo 6 attività al giorno per account, le altre in attesa
     all_log = _safe(source, "change_log")
     log = [e for e in all_log if e["account_id"] == account["account_id"]]
     sel = select(source, account, th, kpis)
@@ -457,12 +460,53 @@ def nav_context(slug: str | None, board: dict | None = None) -> dict:
     return ctx
 
 
+def current_user(request: Request) -> roles.User | None:
+    return roles.decode(request.cookies.get(roles.COOKIE), data_root())
+
+
 def page(request: Request, template: str, ctx: dict, nav: str | None = None,
          board: dict | None = None):
     slug = ctx.get("slug")
     return templates.TemplateResponse(request, template, {
-        **nav_context(slug, board), **ctx, "nav": nav,
+        **nav_context(slug, board), **ctx, "nav": nav, "user": current_user(request),
     })
+
+
+# ---------- Accesso e ruoli ----------
+
+@app.get("/entra", response_class=HTMLResponse)
+def login_form(request: Request, back: str = "/oggi", msg: str | None = None):
+    return page(request, "login.html", {"users": roles.users(data_root()),
+                                        "roles": roles.roles(), "back": _local(back),
+                                        "msg": msg})
+
+
+@app.post("/entra")
+def login(name: str = Form(""), role: str = Form(""), back: str = Form("/oggi")):
+    user = roles.decode(roles.encode(roles.User(name.strip(), role)), data_root())
+    if user is None:
+        msg = quote("Nome o ruolo non ammessi")
+        return RedirectResponse(f"/entra?back={quote(back)}&msg={msg}", status_code=303)
+    r = RedirectResponse(_local(back), status_code=303)
+    r.set_cookie(roles.COOKIE, roles.encode(user), httponly=True, samesite="lax")
+    return r
+
+
+@app.get("/esci")
+def logout():
+    r = RedirectResponse("/entra", status_code=303)
+    r.delete_cookie(roles.COOKIE)
+    return r
+
+
+def _local(path: str) -> str:
+    """Solo indirizzi interni all'app (niente redirect verso altri siti)."""
+    return path if path.startswith("/") and not path.startswith("//") else "/oggi"
+
+
+def _need_login(back: str) -> RedirectResponse:
+    return RedirectResponse(f"/entra?back={quote(_local(back or '/oggi'))}&msg="
+                            + quote("Prima di decidere dì chi sei"), status_code=303)
 
 
 @app.get("/")
@@ -686,21 +730,31 @@ def account_redirect(slug: str, account_id: str, tab: str = "oggi", al: str | No
 
 
 @app.post("/a/{slug}/{account_id}/registro/{entry_id}")
-def register_action(slug: str, account_id: str, entry_id: str, action: str = Form(...),
-                    note: str = Form(""), result: str = Form(""), back: str = Form("")):
-    """Decisione o avanzamento di una voce del registro. Non scrive sulle piattaforme."""
+def register_action(request: Request, slug: str, account_id: str, entry_id: str,
+                    action: str = Form(...), note: str = Form(""), result: str = Form(""),
+                    back: str = Form("")):
+    """Decisione o avanzamento di una voce del registro. Non scrive sulle piattaforme.
+
+    Approvare, scartare o fare da sé una proposta richiede il ruolo di chi decide
+    (regole.yaml → ruoli); il nome di chi agisce resta nel registro."""
     folder = client_dir(slug)
     if action not in register.AZIONI:
         raise HTTPException(400, "Azione non valida")
+    user = current_user(request)
+    if user is None:
+        return _need_login(back or f"/c/{slug}")
     entry = next((e for e in register.read(folder) if e["id"] == entry_id), None)
     if entry is None or entry["account_id"] != account_id:
         raise HTTPException(404, "Voce non trovata")
     if action == "verificata" and not result.strip():
         msg = "Per chiudere la verifica scrivi il risultato"
+    elif action in ("approva", "scarta", "fatta") and not user.can_decide(entry["decides"]):
+        msg = (f"«{entry['title']}» la decide {entry['decides'] or 'chi decide'}: tu sei "
+               f"{user.role_label.lower()}. Mostrala a chi decide.")
     else:
         try:
             e = register.apply_action(folder, entry_id, action, date.today(), note.strip(),
-                                      result.strip())
+                                      result.strip(), by=user.name)
             msg = f"«{e['title']}»: {register.STATO_LABEL[e['status']].lower()}"
         except ValueError as err:
             msg = str(err)
@@ -712,10 +766,18 @@ def register_action(slug: str, account_id: str, entry_id: str, action: str = For
 
 
 @app.post("/a/{slug}/{account_id}/scarta")
-def dismiss_task(slug: str, account_id: str, rule: str = Form(""), title: str = Form(...),
-                 who: str = Form(""), note: str = Form(""), back: str = Form("")):
+def dismiss_task(request: Request, slug: str, account_id: str, rule: str = Form(""),
+                 title: str = Form(...), note: str = Form(""), back: str = Form("")):
     """Scarta un'attività del Copilota: non torna fino ai giorni di soglie.yaml. Non scrive
-    sulle piattaforme."""
+    sulle piattaforme. Scarta chi è entrato con un ruolo che arriva al livello della proposta."""
+    user = current_user(request)
+    if user is None:
+        return _need_login(back or f"/c/{slug}")
+    level = (proposals().get(rule) or {}).get("livello") or "puoi_farlo"
+    if not user.can_decide(level):
+        msg = f"«{title}» la può scartare solo chi la decide: tu sei {user.role_label.lower()}."
+        return RedirectResponse((("/oggi" if back == "/oggi" else f"/c/{slug}")
+                                 + f"?msg={quote(msg)}"), status_code=303)
     folder = client_dir(slug)
     acc = next((a for a in CsvSource(folder).read("accounts")
                 if a["account_id"] == account_id), None)
@@ -723,11 +785,38 @@ def dismiss_task(slug: str, account_id: str, rule: str = Form(""), title: str = 
         raise HTTPException(404, "Account non trovato")
     days = (load_thresholds(acc["client"]).get("registro") or {}).get(
         "riproponi_scartate_dopo_giorni", 60)
-    dismissed.add(folder, account_id, rule, title, date.today(), days, who.strip(),
+    dismissed.add(folder, account_id, rule, title, date.today(), days, user.name,
                   note.strip())
     msg = f"«{title}»: scartata. Torna fra {days} giorni se è ancora vera."
     return RedirectResponse((("/oggi" if back == "/oggi" else f"/c/{slug}")
                              + f"?msg={quote(msg)}"), status_code=303)
+
+
+# ---------- Diagnosi fatte in chat ----------
+
+@app.post("/c/{slug}/diagnosi")
+def chat_finding_save(request: Request, slug: str, account: str = Form(...),
+                      text: str = Form(...), back: str = Form("")):
+    """Salva la risposta di Claude a una diagnosi «in chat», se supera i controlli."""
+    user = current_user(request)
+    if user is None:
+        return _need_login(back or f"/c/{slug}/campagne")
+    folder = client_dir(slug)
+    source = CsvSource(folder)
+    if account not in {a["account_id"] for a in source.read("accounts")}:
+        raise HTTPException(404, "Account non trovato")
+    ids = {r["campaign_id"] for t in ("campaign_snapshot", "ga_campaign_daily", "meta_ad_daily")
+           for r in _safe(source, t) if r["account_id"] == account}
+    row, errors = chat_findings.parse(text, account, ids, checklists())
+    if errors:
+        msg = "Diagnosi non salvata. " + " ".join(errors)
+    else:
+        row.update(saved=date.today(), saved_by=user.name)
+        write_table(folder, chat_findings.TABLE, _safe(source, chat_findings.TABLE) + [row])
+        msg = "Diagnosi salvata: l'esito è nella checklist della campagna"
+    back = _local(back or f"/c/{slug}/campagne?account={account}")
+    sep = "&" if "?" in back else "?"
+    return RedirectResponse(f"{back}{sep}msg={quote(msg)}", status_code=303)
 
 
 # ---------- Export CRM ----------
@@ -831,7 +920,8 @@ def tracking_form(request: Request, slug: str):
     current = {t["account_id"]: t for t in _safe(source, "tracking_status")}
     items = [{"a": a, "t": current.get(a["account_id"], {})} for a in source.read("accounts")]
     return page(request, "tracking.html", {
-        "slug": slug, "client": client_label(slug), "items": items,
+        "slug": slug, "client": client_label(slug), "items": items, "today": date.today(),
+        "max_days": load_thresholds(slug)["segnali"].get("tracciamento_verifica_max_giorni"),
     })
 
 
@@ -846,7 +936,8 @@ async def tracking_save(request: Request, slug: str):
         def val(name: str, acc: str = acc) -> str:
             return str(form.get(f"{acc}__{name}", "")).strip()
 
-        row: dict = {"account_id": acc, "optimization_event": val("optimization_event")}
+        row: dict = {"account_id": acc, "optimization_event": val("optimization_event"),
+                     "verified_by": val("verified_by")}
         for k in TRACKING_BOOL:
             row[k] = {"si": True, "no": False}.get(val(k))
         for k in TRACKING_NUM:

@@ -98,7 +98,7 @@ def _level(action_key: str) -> str:
 def _is_missing(c: Check) -> bool:
     return (UNKNOWN in c.detail or c.detail.startswith("Nessun lead dal CRM")
             or c.detail.startswith("Qualità dei lead non misurata")
-            or c.name == "Stato del tracciamento")
+            or c.name in ("Stato del tracciamento", "Verifica del tracciamento"))
 
 
 TRACKING_PAGE_FIELDS = {
@@ -108,6 +108,7 @@ TRACKING_PAGE_FIELDS = {
     "Conversione di ottimizzazione": "La qualità dei lead torna dal CRM alla piattaforma?",
     "Customer Match": "Quando è stato aggiornato il pubblico clienti?",
     "Stato del tracciamento": "Stato del tracciamento dell'account",
+    "Verifica del tracciamento": "Data dell'ultima verifica e chi l'ha fatta",
 }
 
 
@@ -324,6 +325,34 @@ def build_plan(account: dict, checks: list[Check], findings: list[Finding],
     headline = (f"{len(tasks)} {'cosa' if len(tasks) == 1 else 'cose'} da fare oggi."
                 if tasks else "Niente da fare oggi: l'account è a posto.")
     return Plan(False, headline, tasks, missing, [], waiting)
+
+
+def cap(plan: Plan, th: dict) -> Plan:
+    """Tetto di attività al giorno per account (fase 05) e ordine per impatto.
+
+    Ordine: priorità, poi dal macro al micro (`briefing.ordine_moduli`). Le attività oltre il
+    tetto non spariscono: vanno in «In attesa» e tornano quando si chiudono le prime.
+    Un account bloccato ha già una sola attività (il ticket).
+    """
+    cfg = th.get("briefing") or {}
+    limit = cfg.get("max_attivita_account")
+    order = {m: i for i, m in enumerate(cfg.get("ordine_moduli") or [])}
+    plan.tasks.sort(key=lambda t: (t.priority, order.get(t.module, len(order))))
+    if not plan.blocked:  # il conto va rifatto: dopo build_plan si aggiungono altre attività
+        n = len(plan.tasks)
+        plan.headline = (f"{n} {'cosa' if n == 1 else 'cose'} da fare oggi." if n
+                         else "Niente da fare oggi: l'account è a posto.")
+    if not limit or len(plan.tasks) <= limit:
+        return plan
+    later = plan.tasks[limit:]
+    plan.tasks = plan.tasks[:limit]
+    for t in later:
+        plan.waiting.append(Waiting(t.title, [
+            f"oltre il tetto di {limit} attività al giorno per questo account: torna quando "
+            "chiudi una delle prime"]))
+    plan.headline = (f"{limit} cose da fare oggi, altre {len(later)} in attesa: prima "
+                     "le più importanti.")
+    return plan
 
 
 def _from_red(c: Check, account: dict, camp: dict | None, waiting: list[Waiting],

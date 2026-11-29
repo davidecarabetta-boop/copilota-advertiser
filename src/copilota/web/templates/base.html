@@ -279,7 +279,11 @@ ul.conds li.ok{color:var(--ok)} ul.conds li.no{color:var(--crit)} ul.conds li.un
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
         Regole di lavoro</a>
     </nav>
-    <div class="foot"><span class="av">CA</span><span><b>In locale</b>Sola lettura sulle piattaforme</span></div>
+    {% if user %}
+    <div class="foot"><span class="av">{{ user.name[:2] | upper }}</span><span><b>{{ user.name }}</b>{{ user.role_label }} · <a href="/esci">esci</a></span></div>
+    {% else %}
+    <div class="foot"><span class="av">?</span><span><b><a href="/entra">Entra</a></b>Per decidere serve dire chi sei</span></div>
+    {% endif %}
   </aside>
   <main class="main">{% block body %}{% endblock %}</main>
 </div>
