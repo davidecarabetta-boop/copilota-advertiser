@@ -31,6 +31,16 @@ def proposals() -> dict:
 PLATFORM_LABEL = {"google": "Google Ads", "meta": "Meta"}
 
 
+def brief_rules() -> dict:
+    """Come si giudicano le richieste dei brief (regole.yaml → brief)."""
+    return _rules()["brief"]
+
+
+def action(key: str) -> dict:
+    """Un'azione di regole.yaml → azioni (livello, limiti)."""
+    return _rules()["azioni"][key]
+
+
 def platform_rules(today: date | None = None) -> list[dict]:
     """Vincoli tecnici ufficiali delle piattaforme (regole.yaml → piattaforme), con lo stato
     della verifica: «da ricontrollare» se l'ultima è più vecchia di `verifica_ogni_mesi`."""

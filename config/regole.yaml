@@ -343,6 +343,50 @@ proposte:
 # senior con il cliente: la scelta va nella config del cliente, con il motivo.
 # Verifica ogni `verifica_ogni_mesi`: oltre, la pagina Regole la segna «da ricontrollare».
 # ---------------------------------------------------------------------------------------------
+# Come il Copilota giudica le richieste di un brief (copilota.brief). Esiti: ok (si fa così),
+# modificata (si fa, ma diversamente), non_ora, sconsigliata, non_so (il Copilota non sa
+# giudicarla: decide lo specialist). Una richiesta di un tipo che qui non c'è è sempre non_so.
+brief:
+  stato: bozza 2026-11-29
+  apprendimento_campagna_nuova_giorni: 7      # Google e Meta: una campagna nuova impara per circa 7 giorni
+  promo_breve_giorni: 21                      # sotto, metà promo se ne andrebbe in apprendimento
+  risultato_brief_generale_dopo_giorni: 30    # un brief generale non finisce: risultato dopo il primo mese (+ maturazione CRM)
+  richieste:
+    nuova_campagna_google:
+      perche: "Consolidare, non frazionare: una campagna nuova si divide dati e ricerche con quelle che ci sono e riparte da zero."
+      se_esiste_simile: modificata            # stessa piattaforma, linea e tipo di campagna
+      se_non_esiste: ok
+      soluzione: "Un asset group del brief dentro la campagna simile, che ha già i dati"
+      campagna_ospite: {nome_contiene: promo, altrimenti: piu_spesa}
+      se_ospite_bloccata: {decide: Senior, kind: decisione}   # un asset group nuovo è una modifica
+      verifica_dopo_giorni: 7
+    nuova_campagna_meta:
+      perche: "Una campagna nuova parte da zero e impara per circa 7 giorni: le creatività vanno nella campagna lead che rende di più."
+      se_esiste_simile: modificata
+      se_non_esiste: ok
+      soluzione: "Creatività del brief nella campagna lead con il costo per lead qualificato più basso"
+      campagna_ospite: {migliore_per: cost_per_qualified, altrimenti: piu_spesa}
+      budget_decide: Specialist
+      verifica_dopo_giorni: 7
+    budget_su:
+      perche: "Il budget sale a passi (regola budget_giornaliero), poi si guarda il risultato."
+      passo: azioni.budget_giornaliero.variazione_max_pct
+      oltre_il_passo: modificata              # chiesto più del passo: si fa il passo, il resto dopo
+      entro_il_passo: ok
+      decide: Specialist
+      secondo_passo_dopo_giorni: 4
+      verifica_dopo_giorni: 4
+      fine_promo: torna_al_budget_di_partenza
+    riattiva:
+      perche: "Riattivare un oggetto spento segue la proposta riattiva_oggetto."
+      esito: sconsigliata                     # se l'oggetto rendeva poco dal CRM; decide il senior
+      decide: Senior
+      regola: riattiva_oggetto
+  sconosciuta:
+    esito: non_so
+    decide: Specialist
+    testo: "Il Copilota non ha una regola per questo tipo di richiesta: la valuta lo specialist."
+
 piattaforme:
   verifica_ogni_mesi: 3
   google:

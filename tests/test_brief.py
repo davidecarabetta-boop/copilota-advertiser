@@ -156,3 +156,25 @@ def test_general_brief_has_no_end(folder, tmp_path):
         assert "brief generale, dal 01/12" in page
     finally:
         del app.state.data_root
+
+
+def test_unknown_request_is_not_ignored(folder):
+    """Un tipo di richiesta senza regola in regole.yaml → brief diventa «non so» e un passo."""
+    b = {**BRIEF, "richieste": BRIEF["richieste"] + [
+        {"id": "R9", "tipo": "nuovo_pubblico", "piattaforma": "meta", "cosa": "Lookalike 1%"}]}
+    r = brief.check(CsvSource(folder), b, TODAY)
+    unknown = [o for o in r["results"] if o.esito == "non_so"]
+    assert [o.titolo for o in unknown] == ["Lookalike 1%"]
+    assert unknown[0].label == "Il Copilota non sa giudicarla"
+    assert "1 da far valutare allo specialist" in r["summary"]
+    step = next(s for s in r["steps"] if "Lookalike 1%" in s["title"])
+    assert step["decides"] == "Specialist" and step["kind"] == "decisione"
+
+
+def test_brief_rules_come_from_regole_yaml():
+    from copilota.rules import action, brief_rules
+    R = brief_rules()
+    assert set(R["richieste"]) == {"nuova_campagna_google", "nuova_campagna_meta",
+                                   "budget_su", "riattiva"}
+    assert R["richieste"]["budget_su"]["passo"] == "azioni.budget_giornaliero.variazione_max_pct"
+    assert action("budget_giornaliero")["variazione_max_pct"] == 20
