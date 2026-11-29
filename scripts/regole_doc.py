@@ -70,12 +70,22 @@ def main() -> None:
         "max_modifiche_per_account_al_giorno": "Al massimo {v} modifiche per account al giorno.",
         "linee_guida_brand_vincolanti": "Le linee guida del brand del cliente sono vincoli, non suggerimenti.",
     }
+    if isinstance(g.get("segnali_rossi"), dict):
+        sr = g["segnali_rossi"]
+        testi["segnali_rossi"] = (
+            "Con un rosso si apre sempre il ticket. Bloccate: " + ", ".join(f"`{a}`" for a in sr.get("bloccate", []))
+            + ". Ammesse: " + ", ".join(f"`{a}`" for a in sr.get("ammesse", []))
+            + f". Riattivare un oggetto spento: `{sr.get('riattivazione')}`. *Scritta, non ancora letta dal codice.*")
+    if isinstance(g.get("senza_qualita_crm"), dict):
+        testi["senza_qualita_crm"] = (
+            f"Senza dati CRM collegati: riattivare un oggetto è `{g['senza_qualita_crm'].get('riattivazione')}`"
+            " e ogni attività avvisa che la qualità dei lead non è verificata.")
     w("| Nome | Come funziona |")
     w("|---|---|")
     for k, v in g.items():
         if v is False and k != "valori_liberi_advertiser":
             continue
-        w(f"| `{k}` | {testi.get(k, str(v)).format(v=v)} |")
+        w(f"| `{k}` | {testi[k].format(v=v) if k in testi and '{v}' in testi[k] else testi.get(k, str(v))} |")
     w("")
 
     # 2. segnali

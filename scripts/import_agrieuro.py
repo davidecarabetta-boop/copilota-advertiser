@@ -58,7 +58,8 @@ def main() -> None:
 
     daily = [{
         "date": r["segments.date"], "account_id": acc, "campaign_id": str(r["campaign.id"]),
-        "campaign_name": r["campaign.name"], "campaign_type": r["campaign.advertising_channel_type"],
+        "campaign_name": r["campaign.name"],
+        "campaign_type": r["campaign.advertising_channel_type"],
         "status": r["campaign.status"], "bidding_strategy": r["campaign.bidding_strategy_type"],
         "budget": r.get("campaign_budget.amount_micros", 0) / 1e6,
         "cost": round(r["metrics.cost_micros"] / 1e6, 2), "impressions": r["metrics.impressions"],

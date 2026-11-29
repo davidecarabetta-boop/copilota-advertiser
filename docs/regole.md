@@ -11,6 +11,8 @@ I numeri sono valori di partenza da calibrare sui clienti pilota, salvo i vincol
 | Nome | Come funziona |
 |---|---|
 | `blocco_se_segnali_rossi` | Con i dati rotti (segnale rosso bloccante) l'unica azione ammessa è aprire un ticket al team analytics. |
+| `segnali_rossi` | Con un rosso si apre sempre il ticket. Bloccate: `strategia_obiettivo_valore`, `target_offerta`, `budget_giornaliero`, `struttura_campagne`, `esclusioni_pubblico_posizionamenti`, `esperimenti_test`, `brand_exclusion`, `cambio_url_finale`. Ammesse: `pausa_riattivazione`, `negative_keyword`, `aggiunta_creativita_asset`, `nuovo_rsa`, `miglioramenti_advantage_creative`. Riattivare un oggetto spento: `serve_senior`. *Scritta, non ancora letta dal codice.* |
+| `senza_qualita_crm` | Senza dati CRM collegati: riattivare un oggetto è `serve_senior` e ogni attività avvisa che la qualità dei lead non è verificata. |
 | `blocco_se_in_apprendimento` | Nessuna modifica a campagne o ad set in apprendimento. Eccezione: pausa d'emergenza approvata dal senior. |
 | `blocco_se_in_test` | Nessuna modifica agli oggetti coinvolti in un test in corso. |
 | `blocco_chiusura_anticipata_test` | Un test non si chiude prima della fine prevista. |
@@ -48,7 +50,7 @@ Ogni modifica possibile, con il livello: l'**advertiser** esegue, lo **specialis
 
 | Nome | Livello | Piattaforme | Limiti |
 |---|---|---|---|
-| `pausa_riattivazione` | Puoi farlo (advertiser) | Google Ads, Meta | solo se proposta dal tool |
+| `pausa_riattivazione` | Puoi farlo (advertiser) | Google Ads, Meta | solo se proposta dal tool; la riattivazione passa al senior con Segnali rossi o senza qualità CRM (vedi guardrail) |
 | `negative_keyword` | Puoi farlo (advertiser) | Google Ads | solo termini proposti; controllo contro keyword attive |
 | `brand_exclusion` | Serve il senior | Google Ads | — |
 | `aggiunta_creativita_asset` | Puoi farlo (advertiser) | Google Ads, Meta | si aggiunge, non si sostituisce dentro un annuncio esistente |
@@ -61,7 +63,7 @@ Ogni modifica possibile, con il livello: l'**advertiser** esegue, lo **specialis
 | `struttura_campagne` | Serve il senior | Google Ads, Meta | il tool crea la bozza in pausa, il senior la attiva |
 | `esclusioni_pubblico_posizionamenti` | Serve il senior | Google Ads, Meta | — |
 | `esperimenti_test` | Serve il senior | Google Ads, Meta | — |
-| `conversioni_capi_offline_customer_match` | Vietato | — | gestite dalle pipeline del team analytics |
+| `conversioni_capi_offline_customer_match` | Vietato | — | scrittura solo dalle pipeline del team analytics; il Copilota le legge e le analizza (stato, date, volumi, match rate, uso) e apre il ticket |
 | `fatturazione_accessi_impostazioni_account` | Vietato | — | non esposte né in interfaccia né in MCP |
 | `eliminazione` | Vietato | — | si mette in pausa, non si elimina |
 
@@ -356,8 +358,8 @@ Cosa si controlla quando una campagna è da guardare (`config/diagnosi.yaml`).
 
 Sono già in `soglie.yaml` per le fasi successive, ma oggi nessun controllo le applica.
 
-- **Post-click (servono visite alla landing, velocità e device):** rapporto_lp_view_su_clic_min_pct = 70, lcp_mobile_max_s = 2.5, inp_mobile_max_ms = 200, conv_mobile_vs_desktop_min_pct = 50
+- **Post-click (servono visite alla landing, velocità e device):** mediana_per = ['tipo_campagna', 'obiettivo', 'tipo_pubblico'], rapporto_lp_view_su_clic_min_pct = 70, rapporto_lp_view_solo_con_capi = True, lcp_mobile_max_s = 2.5, inp_mobile_max_ms = 200, conv_mobile_vs_desktop_min_pct = 50, clarity = {'quick_back_alto_vs_mediana_pct': 30, 'rage_click_alto_vs_mediana_pct': 50, 'dead_click_alto_vs_mediana_pct': 50, 'scroll_medio_basso_vs_mediana_pct': 30, 'errori_js_sessioni_max_pct': 5, 'sessioni_min_per_landing': 200}
 - **Test A/B e lift:** confidenza_min_pct = 90, durata_min_giorni = 14, durata_max_giorni = 42, conversioni_min_per_variante = 100, differenza_minima_rilevabile_max_pct = 15
 - **Misurazione:** quota_brand_in_pmax_alert_pct = 15, quota_clienti_esistenti_meta_alert_pct = 25
 - **Scala awareness:** attenzione_migliorata_pct = 10, ricerca_brand_ferma_sotto_pct = 5, mesi_min_prima_di_giudicare = 2
-- **Google (quote perse, target):** impression_share_persa_budget_alert_pct = 20, target_troppo_alto_se_budget_speso_sotto_pct = 70
+- **Google (quote perse, target):** consolidamento = {'sotto_volume': 'volume.conversioni_min_mese_per_campagna', 'gruppo_deve_superare_volume': True, 'stessi': ['tipo_campagna', 'conversione_ottimizzazione', 'paese_lingua', 'linea'], 'scarto_cpa_max_pct': 30, 'mai': ['brand', 'in_test', 'in_apprendimento', 'budget_separato_concordato'], 'linea_piccola': 'un_solo_canale'}, impression_share_persa_budget_alert_pct = 20, limitata_budget_cpa_sotto_media_funnel_pct = 20, target_troppo_alto_se_budget_speso_sotto_pct = 70, budget_speso_calcolo = giornaliero, pmax_sovrapposte = segnala, campagne_attive_spesa_zero_giorni = 30
