@@ -6,6 +6,10 @@ segnali:
   scarto_rosso_piattaforma_vs_backend_pct: 30     # oltre: rosso
   rapporto_rosso_piattaforma_su_backend: 2        # piattaforma >= 2x backend: deduplica rotta, rosso
   finestra_riconciliazione_giorni: 30
+  # E-commerce: Google Ads (attribuzione data-driven, visualizzazioni, cross-device) contro GA4
+  # (ultimo clic non diretto). Uno scarto del 20-50% è normale.
+  scarto_giallo_piattaforma_vs_ga4_pct: 50        # oltre: giallo, da far controllare
+  rapporto_rosso_piattaforma_su_ga4: 2            # Google >= 2x GA4: doppio conteggio, rosso
   giorni_recenti: 7                               # periodo recente per l'andamento conversioni
   calo_conversioni_rosso_pct: 70                  # ultimi 7 giorni vs prima: oltre, rosso
   zero_conversioni_se_spesa_oltre_cpa_x: 2        # zero conversioni ieri è rosso se spesa >= 2 CPA

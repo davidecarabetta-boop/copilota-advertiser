@@ -307,18 +307,23 @@ def check_account(source: DataSource, account: Row, th: dict) -> list[Check]:
             else:
                 add("Tracking", "CAPI", Status.GREEN, "Attiva, copertura sufficiente.")
 
-    # Riconciliazione piattaforma vs CRM
+    # Riconciliazione piattaforma vs CRM (lead) o vs GA4 (e-commerce)
     win = seg["finestra_riconciliazione_giorni"]
     start = today - timedelta(days=win - 1)
     plat = sum(v for d, v in conv_all.items() if d >= start)
-    crm = sum(
+    ecommerce = account["objective"] == "vendita_con_valore"
+    if ecommerce:
+        _ga4_reconciliation(source, account, plat, start, today, win, seg, add)
+    crm = 0 if ecommerce else sum(
         b["leads"]
         for b in source.read("backend_daily")
         if b["client"] == account["client"]
         and b["source"] == platform
         and start <= b["date"] <= today
     )
-    if crm == 0:
+    if ecommerce:
+        pass
+    elif crm == 0:
         add("Tracking", "Riconciliazione con CRM", Status.YELLOW,
             f"Nessun lead dal CRM negli ultimi {win} giorni: impossibile verificare i numeri.")
     else:
@@ -377,6 +382,8 @@ def check_account(source: DataSource, account: Row, th: dict) -> list[Check]:
             add("Obiettivo", "Conversione di ottimizzazione", Status.RED,
                 f"Si ottimizza su '{tracking['optimization_event']}' senza la qualità dal CRM: "
                 "la piattaforma cerca lead qualsiasi, non lead buoni.")
+        elif ecommerce:
+            _value_basis(source, account, add)
         else:
             add("Obiettivo", "Conversione di ottimizzazione", Status.GREEN,
                 f"Ottimizzazione su '{tracking['optimization_event']}', "
@@ -402,7 +409,8 @@ def check_account(source: DataSource, account: Row, th: dict) -> list[Check]:
                       key=lambda a: -a["conversions"])
         share = sum(a["conversions"] for a in junk) / total_actions * 100
         names = ", ".join(f"{a['conversion_action']} ({a['conversions']:.0f})" for a in junk[:3])
-        txt = (f"Il {share:.0f}% delle conversioni non sono lead: {names}. "
+        what = "acquisti" if ecommerce else "lead"
+        txt = (f"Il {share:.0f}% delle conversioni non sono {what}: {names}. "
                "L'algoritmo le insegue come se fossero clienti: toglierle dalle conversioni "
                "principali.")
         if share >= seg["quota_conversioni_non_lead_rosso_pct"]:
@@ -411,7 +419,7 @@ def check_account(source: DataSource, account: Row, th: dict) -> list[Check]:
             add("Obiettivo", "Conversioni non-lead", Status.YELLOW, txt)
         else:
             add("Obiettivo", "Conversioni non-lead", Status.GREEN,
-                "Quasi tutte le conversioni contate sono lead.")
+                f"Quasi tutte le conversioni contate sono {what}.")
 
     # Valore: qualità dei lead. Fonte: export CRM se c'è, altrimenti conversioni offline.
     if account["objective"].startswith("lead"):
@@ -517,6 +525,75 @@ def check_account(source: DataSource, account: Row, th: dict) -> list[Check]:
             "Tutte le campagne sopra la soglia di conversioni al mese della loro strategia.")
 
     return checks
+
+
+def _ga4_reconciliation(source: DataSource, account: Row, plat: float, start: date,
+                        today: date, win: int, seg: dict, add) -> None:
+    """E-commerce: conversioni della piattaforma contro gli ordini GA4 dalla stessa sorgente.
+
+    GA4 attribuisce all'ultimo clic non diretto; Google Ads anche a visualizzazioni, altri
+    dispositivi e clic precedenti. Uno scarto è normale: si segnala solo quando è molto ampio.
+    """
+    try:
+        ga4 = [g for g in source.read("ga4_daily") if g["client"] == account["client"]
+               and g["source"] == account["platform"] and start <= g["date"] <= today]
+    except FileNotFoundError:
+        ga4 = []
+    orders = sum(g["transactions"] for g in ga4)
+    name = "Riconciliazione con GA4"
+    if not orders:
+        add("Tracking", name, Status.YELLOW,
+            f"Nessun ordine GA4 da {account['platform']} / cpc negli ultimi {win} giorni: "
+            "impossibile verificare i numeri. Serve l'export GA4.")
+        return
+    gap = (plat - orders) / orders * 100
+    txt = (f"Ultimi {win} giorni: Google Ads {plat:,.0f} conversioni, GA4 {orders:,} ordini da "
+           f"google / cpc, scarto {gap:+.0f}%.").replace(",", ".")
+    data = {"platform": round(plat), "ga4": orders, "gap_pct": round(gap)}
+    if plat / orders >= seg["rapporto_rosso_piattaforma_su_ga4"]:
+        add("Tracking", name, Status.RED,
+            txt + " Google conta più del doppio degli ordini: probabile doppio conteggio "
+            "(due tag sullo stesso acquisto o conteggio 'ogni conversione' sbagliato).",
+            blocking=True, data=data)
+    elif abs(gap) > seg["scarto_giallo_piattaforma_vs_ga4_pct"]:
+        add("Tracking", name, Status.YELLOW,
+            txt + " In parte è attribuzione (Google conta anche visualizzazioni e altri "
+            "dispositivi, GA4 solo l'ultimo clic), ma uno scarto così ampio va controllato: "
+            "deduplica per ID ordine, tag doppi, conversioni di altri paesi.", data=data)
+    else:
+        add("Tracking", name, Status.GREEN,
+            txt + " Differenza in linea con i diversi modelli di attribuzione.", data=data)
+
+
+def _value_basis(source: DataSource, account: Row, add) -> None:
+    """E-commerce: su che valore offrono le campagne (margine o fatturato), per spesa."""
+    try:
+        snap = [c for c in source.read("campaign_snapshot")
+                if c["account_id"] == account["account_id"]]
+    except FileNotFoundError:
+        snap = []
+    spend: dict[str, float] = defaultdict(float)
+    for c in snap:
+        if c["bidding"] in GOOGLE_CONV_BIDDING:
+            spend[c.get("value_basis") or "?"] += c["spend"]
+    total = sum(spend.values())
+    if not total:
+        add("Obiettivo", "Conversione di ottimizzazione", Status.YELLOW,
+            "Non so su che valore offrono le campagne (margine o fatturato): " + UNKNOWN)
+        return
+    profit = spend.get("profitto", 0) / total * 100
+    revenue = spend.get("fatturato", 0) / total * 100
+    txt = (f"Il {profit:.0f}% della spesa a conversione offre sul margine (azione Profit), il "
+           f"{revenue:.0f}% sul fatturato (azione SITO).")
+    if profit >= 80:
+        add("Obiettivo", "Conversione di ottimizzazione", Status.GREEN,
+            txt + " L'algoritmo cerca le vendite che rendono di più.",
+            data={"profit_pct": round(profit)})
+    else:
+        add("Obiettivo", "Conversione di ottimizzazione", Status.YELLOW,
+            txt + " Dove si offre sul fatturato un prodotto a margine basso vale quanto uno a "
+            "margine alto: l'algoritmo può spingere vendite che rendono poco.",
+            data={"profit_pct": round(profit)})
 
 
 def ticket_text(account: Row, checks: list[Check]) -> str:

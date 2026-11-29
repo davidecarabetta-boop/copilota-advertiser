@@ -69,6 +69,9 @@ class Plan:
     waiting: list[Waiting] = field(default_factory=list)
 
 
+MAX_MERGE_TASKS = 5  # oltre, gli accorpamenti diventano una sola attività con l'elenco
+
+
 def _rule(key: str, values: dict, task: Task, waiting: list[Waiting]) -> list[Task]:
     """Propone `task` solo se la proposta `key` di regole.yaml è soddisfatta; altrimenti la
     mette in attesa con le condizioni che mancano."""
@@ -385,7 +388,31 @@ def _from_check(c: Check, account: dict, waiting: list[Waiting], ctx: dict) -> l
                  "cui accorparla: " + "; ".join(f"«{x['name']}» ({x['conversions']})"
                                                  for x in alone)
                  + ". Lasciale così o parlane col senior."]))
-        for group in (g for g in groups if len(g) > 1):
+        multi = [g for g in groups if len(g) > 1]
+        if len(multi) > MAX_MERGE_TASKS:
+            # tanti gruppi (es. e-commerce con Search + DSA per ogni prodotto): una sola
+            # attività con l'elenco, non decine di schede uguali
+            keeps = [max(g, key=lambda x: x["conversions"]) for g in multi]
+            task = Task(
+                title=f"Accorpa {len(multi)} gruppi di campagne dello stesso prodotto",
+                module="Vincoli", level=_level("struttura_campagne"), priority=2,
+                cosa=(f"{sum(len(g) for g in multi)} campagne fanno meno di {min_conv} "
+                      "conversioni al mese e si dividono lo stesso prodotto, tipo, strategia e "
+                      "zona: " + "; ".join(" + ".join(f"«{x['name']}» ({x['conversions']})"
+                                                     for x in g) for g in multi) + "."),
+                perche=proposals()["accorpa_campagne"]["perche"],
+                come=["Parti dai gruppi con più spesa, uno alla volta",
+                      "In ogni gruppo resta la campagna con più conversioni: "
+                      + ", ".join(f"«{k['name']}»" for k in keeps),
+                      *proposals()["accorpa_campagne"]["procedura"][1:]],
+                non_fare="Non accorpare tutto in una settimana: un gruppo alla volta, poi 14 "
+                         "giorni per leggere il risultato.",
+                button="Chiedi l'ok al senior")
+            return _rule("accorpa_campagne", {
+                "sotto_soglia": True, "stessa_linea": True, "stesso_tipo": True,
+                "stessa_strategia": True, "stessa_zona": True, "almeno_due": True,
+                "brand": False, "in_test": None, "budget_cliente": None}, task, waiting)
+        for group in multi:
             names = [x["name"] for x in group]
             keep = max(group, key=lambda x: x["conversions"])
             task = Task(
@@ -410,6 +437,10 @@ def _from_check(c: Check, account: dict, waiting: list[Waiting], ctx: dict) -> l
         "Riconciliazione con CRM": ("Fai controllare perché la piattaforma e il CRM non "
                                     "tornano", "Se la piattaforma conta lead che il CRM non ha "
                                     "(o il contrario), impara su numeri sbagliati."),
+        "Riconciliazione con GA4": ("Fai controllare perché Google Ads conta molti più "
+                                    "acquisti di GA4", "Se Google conta acquisti in più (tag "
+                                    "doppi, ordini senza deduplica) offre su vendite che non ci "
+                                    "sono e il ROAS sembra migliore di quello vero."),
         "Caricamento offline vs CRM": ("Fai sistemare il caricamento dei lead qualificati",
                                        "La piattaforma riceve solo una parte dei lead buoni: "
                                        "impara a cercarne di meno."),

@@ -301,4 +301,6 @@ def test_no_merge_when_the_line_is_not_in_the_name():
     """Naming senza linea (es. una campagna per categoria di prodotto): non si sa se fanno lo
     stesso prodotto, quindi non si propone di accorparle tutte insieme."""
     c = _volume(_camp("AFFETTATRICI_NEW", 0.1) + _camp("BARBECUE_NEW", 0.1))
-    assert "non si riconosce la linea" in c.detail and "accorpare:" not in c.detail
+    # senza naming a linee, la linea è il prodotto (rules.line_of): prodotti diversi non si
+    # accorpano
+    assert "Nessuna ha una campagna simile" in c.detail and "accorpare:" not in c.detail

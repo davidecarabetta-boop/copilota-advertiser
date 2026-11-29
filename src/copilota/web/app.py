@@ -110,6 +110,16 @@ def kpis(source, account: dict, today: date | None) -> dict:
     today = today or max(r["date"] for r in rows)
     rows = [r for r in rows if today - timedelta(days=29) <= r["date"] <= today]
     spend, leads = sum(r[cost] for r in rows), sum(r[conv] for r in rows)
+    if account["objective"] == "vendita_con_valore":
+        value = sum(r.get("conversions_value", 0) for r in rows)
+        start = today - timedelta(days=29)
+        ga4 = [g for g in _safe(source, "ga4_daily") if g["client"] == account["client"]
+               and g["source"] == account["platform"] and start <= g["date"] <= today]
+        revenue = sum(g["revenue"] for g in ga4)
+        return {"spend": spend, "leads": leads, "cpl": spend / leads if leads else None,
+                "ecommerce": True, "value": value, "roas": value / spend if spend else None,
+                "ga4_orders": sum(g["transactions"] for g in ga4), "ga4_revenue": revenue,
+                "ga4_roas": revenue / spend if ga4 and spend else None}
     lq = lead_quality(source, account, today, load_thresholds(account["client"]))
     return {"spend": spend, "leads": leads, "cpl": spend / leads if leads else None,
             "quality": lq["recent"] if lq else None}

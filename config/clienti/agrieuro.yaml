@@ -1,0 +1,17 @@
+cliente: AGRIEURO
+google_ads_customer_id: "9426910070"   # AgriEuro Italia
+meta_ad_account_id: ""                 # Meta fuori perimetro per ora
+ga4_property_id: "257691543"           # Agrieuro IT - GA4: riscontro delle vendite (non c'è un CRM)
+obiettivo: vendita_con_valore
+# Le 9 PMax "PMaxPROFIT:" ottimizzano sull'azione "Profit" (valore = margine): il loro ROAS è
+# margine / spesa. Tutte le altre campagne ottimizzano su "SITO" (valore = fatturato).
+valore_conversioni:
+  profitto: [Profit]
+  fatturato: [SITO]
+target:
+  roas: null      # i target sono per campagna, in piattaforma
+  cpa: null
+brand:
+  termini: [agrieuro, agri euro]
+  linee_guida: ""
+durata_media_concept_giorni: null

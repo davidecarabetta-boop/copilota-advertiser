@@ -58,13 +58,23 @@ def diagnose(source: DataSource, c: Row, th: dict, quality: dict | None,
             out.append(Finding(v["testo"], v["base"], CHAT, "", v.get("chiedi")))
             continue
         state, detail = _auto(v["id"], source, c, th, quality, creative_findings)
-        out.append(Finding(v["testo"], v["base"], state, detail))
+        text = v["testo"]
+        if v["id"] == "qualita_crm" and c.get("metric") == "roas":
+            text = "Vendite della campagna in GA4 (riscontro fuori da Google)"
+        out.append(Finding(text, v["base"], state, detail))
     return out
 
 
 def _auto(check: str, source: DataSource, c: Row, th: dict, quality: dict | None,
           creative_findings: list) -> tuple[str, str]:
     s = th["selezione"]
+    if check == "target_vs_cpa" and c.get("metric") == "roas":
+        dev = (c["roas"] / c["target"] - 1) * 100
+        state = BAD if dev < -s["tolleranza_target_pct"] else OK
+        basis = {"profitto": " sul margine", "fatturato": " sul fatturato"}.get(
+            c.get("value_basis") or "", "")
+        return state, (f"ROAS{basis} {c['roas']:.2f} contro un target di {c['target']:.2f} "
+                       f"({dev:+.0f}%, target da {c['target_origin']}).")
     if check == "target_vs_cpa":
         if c["target"] is None or c["cpa"] is None:
             return NA, "Manca il target: va dato dallo specialist o da Ads Guardian."
@@ -93,6 +103,8 @@ def _auto(check: str, source: DataSource, c: Row, th: dict, quality: dict | None
         return WARN, (f"{len(mine)} modifiche di stato o budget; l'ultima il "
                       f"{last['date']:%d/%m} su «{last['object_name']}» ({last['change']}: "
                       f"{last['old_value']} → {last['new_value']}).")
+    if check == "qualita_crm" and c.get("metric") == "roas":
+        return _ga4_check(source, c)
     if check == "qualita_crm":
         row = next((r for r in (quality or {}).get("rows", [])
                     if r["campaign_id"] == c["campaign_id"]), None)
@@ -134,3 +146,17 @@ def _auto(check: str, source: DataSource, c: Row, th: dict, quality: dict | None
             return OK, "Nessuna creatività stanca secondo il semaforo."
         return WARN, "Creatività stanche: " + ", ".join(f"«{f.object_id}»" for f in tired)
     return NA, "Verifica non ancora implementata."
+
+
+def _ga4_check(source: DataSource, c: Row) -> tuple[str, str]:
+    """E-commerce: vendite GA4 della campagna (ultimo clic non diretto) contro quelle di Google."""
+    row = next((r for r in _safe(source, "ga4_campaign_sales")
+                if r["campaign_id"] == c["campaign_id"]), None)
+    if row is None:
+        return NA, "Nessuna vendita GA4 attribuita a questa campagna (o export GA4 mancante)."
+    roas_ga4 = row["revenue"] / c["spend"] if c["spend"] else 0
+    txt = (f"GA4: {row['transactions']} ordini e {row['revenue']:,.0f} € di fatturato "
+           f"(ROAS sul fatturato {roas_ga4:.2f}); Google Ads conta {c['conversions']:.0f} "
+           "conversioni. GA4 attribuisce all'ultimo clic, Google anche alle visualizzazioni e "
+           "ai clic precedenti: la differenza è normale.").replace(",", ".")
+    return INFO, txt
