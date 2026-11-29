@@ -542,6 +542,18 @@ def check_account(source: DataSource, account: Row, th: dict) -> list[Check]:
         add("Volume", "Conversioni per campagna", Status.GREEN,
             "Tutte le campagne sopra la soglia di conversioni al mese della loro strategia.")
 
+    # Nome, obiettivo e fase del funnel: se non tornano, i giudizi sulle campagne sbagliano
+    from copilota.classify import account_campaigns  # import qui: classify usa rules
+
+    wrong = [c for c in account_campaigns(source, account, th) if c.problems]
+    if wrong:
+        shown = "; ".join(f"«{c.name}»: {c.problems[0]}" for c in wrong[:4])
+        more = f" (e altre {len(wrong) - 4})" if len(wrong) > 4 else ""
+        add("Obiettivo", "Nome e obiettivo delle campagne", Status.YELLOW,
+            f"{len(wrong)} {'campagna' if len(wrong) == 1 else 'campagne'} con nome e "
+            f"obiettivo che non tornano: {shown}{more}.",
+            data={"campaigns": [{"id": c.campaign_id, "name": c.name, "problems": c.problems,
+                                 "funnel": c.funnel} for c in wrong]})
     return checks
 
 

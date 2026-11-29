@@ -36,6 +36,7 @@ from copilota import (
     value,
 )
 from copilota.campaigns import campaign_quality, judge, read_kpis, volume_check
+from copilota.classify import by_funnel
 from copilota.config import CONFIG_DIR, load_thresholds
 from copilota.creative import analyze_account
 from copilota.data import CsvSource, parse_rows, write_table
@@ -634,6 +635,8 @@ def _account_view(request: Request, slug: str, account: str, view: str,
         if view == "creativita" else [],
         "semaforo_class": SEMAFORO_CLASS, "nav_account": account,
         "waiting_rules": waiting_rules(acc["platform"]) if view == "dati" else {},
+        "funnel": by_funnel(view_source, acc, load_thresholds(acc["client"]))
+        if view == "campagne" else None,
         "checks_sorted": sorted(ev["checks"], key=lambda c: -c.status.rank),
     }, nav=view)
 

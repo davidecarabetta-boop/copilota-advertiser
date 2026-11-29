@@ -462,6 +462,25 @@ def _from_check(c: Check, account: dict, waiting: list[Waiting], ctx: dict) -> l
                 "stessa_strategia": True, "stessa_zona": True, "almeno_due": len(group) > 1,
                 "brand": False, "in_test": None, "budget_cliente": None}, task, waiting)
         return tasks
+    if c.name == "Nome e obiettivo delle campagne":
+        items = c.data.get("campaigns", [])
+        return [Task(
+            title=(f"Controlla nome e obiettivo di {len(items)} "
+                   f"{'campagna' if len(items) == 1 else 'campagne'}"),
+            module="Segnali", level="decide_specialist", priority=2, cosa=c.detail,
+            perche=("Il Copilota raggruppa e giudica le campagne per fase del funnel: una "
+                    "campagna di notorietà si giudica sulla copertura, una di conversione sul "
+                    "costo per lead qualificato. Se nome e obiettivo dicono cose diverse, il "
+                    "giudizio rischia di essere sbagliato. Un obiettivo di traffico su un "
+                    "pubblico di retargeting, per esempio, fa cercare a Meta chi clicca, non chi "
+                    "compila il modulo."),
+            come=["Per ogni campagna dell'elenco guarda obiettivo e pubblico in piattaforma",
+                  "Decidi con lo specialist se è giusto l'obiettivo o il nome",
+                  "Se è sbagliato l'obiettivo: è una modifica di strategia, la decide il senior",
+                  "Se è sbagliato il nome: chiedi al team analytics prima di cambiarlo"],
+            non_fare=("Non rinominare da solo: il nome lega la campagna ai lead del CRM (UTM) e "
+                      "cambiarlo spezza lo storico."),
+            button="Segnala allo specialist")]
     titles = {
         "Riconciliazione con CRM": ("Fai controllare perché la piattaforma e il CRM non "
                                     "tornano", "Se la piattaforma conta lead che il CRM non ha "

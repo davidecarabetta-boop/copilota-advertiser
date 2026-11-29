@@ -45,6 +45,26 @@
   {% endif %}
   <p class="muted">Livello adv: costo per conversione della piattaforma contro il target (Ads Guardian, piattaforma o KPI dello specialist). La qualità dei lead dal CRM è nella vista <a href="/c/{{ slug }}/business?account={{ account.account_id }}">Business</a>.</p>
 
+  {% if funnel and funnel.groups %}
+  <h2 class="section-title">Per fase del funnel</h2>
+  <p class="muted">Ogni fase fa un lavoro diverso e si giudica su metriche diverse: confronta le campagne solo con quelle della stessa fase. La fase viene dal nome, confermato da obiettivo, tipo e strategia{% if funnel.period %}; dati dal {{ funnel.period[0].strftime('%d/%m') }} al {{ funnel.period[1].strftime('%d/%m') }}{% endif %}.</p>
+  <div class="list">
+    {% for g in funnel.groups %}
+    <details class="card" style="border:0;border-top:1px solid var(--line);border-radius:0">
+      <summary style="display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;cursor:pointer">
+        <b>{{ g.name }}</b><span class="subtle">{{ g.key }} · {{ g.campaigns | length }} campagne</span>
+        <span>{{ eur(g.spend) }} <span class="subtle">({{ g.share_pct }}% della spesa)</span></span>
+        <span>{% if g.show_cpa %}costo per conversione <b>{{ eur(g.cpa) if g.cpa else '—' }}</b>{% else %}<span class="subtle">non si giudica sul costo per conversione</span>{% endif %}</span>
+      </summary>
+      <p class="muted">Si giudica su: {{ g.judge_on }}.</p>
+      <ul class="plain">{% for c in g.campaigns %}
+        <li>{{ c.campaign_name }} <span class="subtle">· {{ c.campaign_type | replace('_',' ') | lower }} · {{ eur(c.spend) }}{% if c.cls.source == 'obiettivo' %} · fase presa dall'obiettivo{% endif %}</span>{% if c.cls.problems %}<br><span class="pill warn">da controllare</span> <span class="muted">{{ c.cls.problems | join('; ') }}</span>{% endif %}</li>
+      {% endfor %}</ul>
+    </details>
+    {% endfor %}
+  </div>
+  {% endif %}
+
   {% macro diag(c, key) %}
     <details><summary>Cosa controllare su questa campagna</summary>
       <ul class="plain" style="margin-top:10px">{% for f in c.diagnosis %}
@@ -76,7 +96,7 @@
       {% if c.metric == 'roas' %}
       <p>ROAS{{ basis_label(c) }} <b>{{ '%.2f' % c.roas }}</b> contro un target di <b>{{ '%.2f' % c.target }}</b> ({{ c.target_origin }}): {{ '%+.0f' % c.deviation_pct }}%. Spesa {{ eur(c.spend) }}, valore {{ eur(c.conversions_value) }}: per quel valore, stando in target, sarebbero bastati {{ eur(c.spend - c.impact) }}. <span class="subtle">{{ c.campaign_type | replace('_',' ') | lower }}</span></p>
       {% else %}
-      <p>Costo per conversione <b>{{ eur(c.cpa) }}</b> contro un target di <b>{{ eur(c.target) }}</b> ({{ c.target_origin }}): {{ '%+.0f' % c.deviation_pct }}%. Rispetto al target ha speso {{ eur(c.impact) }} in più. <span class="subtle">{{ c.line }} · {{ c.funnel }} · {{ c.campaign_type | replace('_',' ') | lower }}</span></p>
+      <p>Costo per conversione <b>{{ eur(c.cpa) }}</b> contro un target di <b>{{ eur(c.target) }}</b> ({{ c.target_origin }}): {{ '%+.0f' % c.deviation_pct }}%. Rispetto al target ha speso {{ eur(c.impact) }} in più. <span class="subtle">{{ c.line }} · {{ c.funnel_name or c.funnel }} · {{ c.campaign_type | replace('_',' ') | lower }}</span></p>
       {% endif %}
       {{ diag(c, 'b' ~ loop.index) }}
     </div>

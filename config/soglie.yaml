@@ -238,3 +238,21 @@ awareness:                              # scala awareness (fase 04). Obiettivi p
   ricerca_brand_ferma_sotto_pct: 5      # clic sulle ricerche brand cresciuti meno del 5% sul riferimento
   mesi_min_prima_di_giudicare: 2
   nota: "Attenzione su e ricerca brand ferma = awareness che non lavora. L'attenzione non si legge mai da sola"
+
+# Fase del funnel di ogni campagna (copilota.classify), letta su più livelli: nome, obiettivo
+# della piattaforma, tipo di campagna e strategia. Il nome conferma, ma non decide da solo.
+funnel:
+  fasi:                                   # ordine dall'alto al basso del funnel
+    UF: {nome: "Notorietà", giudica_su: "copertura, costo per mille, visualizzazioni e ricerche del brand", costo_per_conversione: false}
+    MF: {nome: "Considerazione", giudica_su: "visite, clic e costo per lead, confrontato solo con altre campagne di considerazione", costo_per_conversione: true}
+    LF: {nome: "Conversione", giudica_su: "costo per lead qualificato dal CRM o ROAS sul margine", costo_per_conversione: true}
+  # Fase che viene dall'obiettivo, quando il nome non c'è o non si legge
+  da_obiettivo:
+    google: {VIDEO: UF, DISPLAY: MF, DEMAND_GEN: MF, DISCOVERY: MF, SEARCH: LF, PERFORMANCE_MAX: LF, SHOPPING: LF}
+    meta: {OUTCOME_AWARENESS: UF, REACH: UF, BRAND_AWARENESS: UF, VIDEO_VIEWS: UF, OUTCOME_ENGAGEMENT: MF, POST_ENGAGEMENT: MF, OUTCOME_TRAFFIC: MF, LINK_CLICKS: MF, OUTCOME_LEADS: LF, LEAD_GENERATION: LF, OUTCOME_SALES: LF, CONVERSIONS: LF}
+  strategie_notorieta: [TARGET_CPV, TARGET_CPM, MANUAL_CPV, MANUAL_CPM]   # con queste la campagna è di notorietà, qualunque sia il tipo
+  # Nome e obiettivo in contrasto: il nome dice conversione ma l'obiettivo non cerca conversioni
+  # (o il contrario di due fasi). Proposta da calibrare: MF con obiettivo lead è normale (prospecting).
+  contrasto_se_distanza_fasi: 2
+  contrasto_lf_senza_obiettivo_conversione: true
+

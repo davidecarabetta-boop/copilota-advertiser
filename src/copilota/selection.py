@@ -5,8 +5,9 @@ viene, in ordine, dalla fotografia (Ads Guardian o piattaforma) o dal `target_cp
 specialist per piattaforma e linea.
 """
 
+from copilota.classify import classify
 from copilota.data import DataSource, Row
-from copilota.rules import funnel_of, line_of
+from copilota.rules import line_of
 from copilota.signals import GOOGLE_CONV_BIDDING, META_CONV_OBJECTIVES
 
 
@@ -42,8 +43,11 @@ def select(source: DataSource, account: Row, th: dict, kpis: dict) -> dict:
         cpa = c["spend"] / c["conversions"] if c["conversions"] else None
         roas = c["conversions_value"] / c["spend"] if c["spend"] else None
         tol = s["tolleranza_target_pct"] / 100
-        row = {**c, "cpa": cpa, "roas": roas,
-               "line": line_of(c["campaign_name"]), "funnel": funnel_of(c["campaign_name"])}
+        cls = classify(c["platform"], c["campaign_id"], c["campaign_name"], c["campaign_type"],
+                       c["bidding"], th, account.get("client"))
+        row = {**c, "cpa": cpa, "roas": roas, "line": line_of(c["campaign_name"]),
+               "funnel": cls.funnel, "funnel_name": (th.get("funnel") or {}).get(
+                   "fasi", {}).get(cls.funnel, {}).get("nome", "fase ?")}
         if c["target_roas"]:
             # e-commerce: valore delle conversioni (fatturato o margine) per euro speso
             target, origin = c["target_roas"], c["target_source"] or "piattaforma"
