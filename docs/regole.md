@@ -1,6 +1,6 @@
 # Le regole del Copilota
 
-*Generato da `scripts/regole_doc.py` il 27/11/2026 da `config/regole.yaml`, `config/soglie.yaml` e `config/diagnosi.yaml`. Non modificarlo a mano: si cambiano quei file e si rigenera.*
+*Generato da `scripts/regole_doc.py` il 29/11/2026 da `config/regole.yaml`, `config/soglie.yaml` e `config/diagnosi.yaml`. Non modificarlo a mano: si cambiano quei file e si rigenera.*
 
 I numeri sono valori di partenza da calibrare sui clienti pilota, salvo i vincoli ufficiali delle piattaforme (sezione 6). Le soglie si possono cambiare per cliente in `config/clienti/<cliente>.yaml`.
 
@@ -346,7 +346,7 @@ Dalla documentazione ufficiale, con link e data di verifica; si ricontrollano og
 
 Cosa si controlla quando una campagna è da guardare (`config/diagnosi.yaml`).
 
-- **Per tutte:** CPA della finestra assestata contro il target; Stato della strategia di offerta (apprendimento, limitata dal budget…); Modifiche nelle ultime 2 settimane che spiegano l'andamento; Qualità dei lead dal CRM: costo per lead qualificato e per contratto.
+- **Per tutte:** Rendimento della finestra assestata contro il target (CPA o ROAS); Stato della strategia di offerta (apprendimento, limitata dal budget…); Modifiche nelle ultime 2 settimane che spiegano l'andamento; Qualità dei lead dal CRM: costo per lead qualificato e per contratto.
 - **Search:** Quota di impressioni persa per budget; Quota di impressioni persa per ranking (offerta o qualità degli annunci); Termini di ricerca con spesa e senza conversioni, o fuori tema; Annunci RSA: efficacia e asset con resa bassa.
 - **Performance Max:** Quota di impressioni persa per budget (parte Search); Quota di impressioni persa per ranking (parte Search); Dove va la spesa: Search, Shopping, YouTube, Display, Discover; Quanto delle conversioni viene da ricerche del brand; Copertura degli asset group (video verticali, titoli, immagini).
 - **Demand Gen:** Creatività: varietà e stanchezza.

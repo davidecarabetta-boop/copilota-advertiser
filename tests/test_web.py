@@ -166,3 +166,35 @@ def test_outcome_shown_when_check_is_due(client):
     c.post("/a/demo/1000000001/registro/E-1", data={"action": "verificata", "result": "ok"})
     page_ = c.get("/c/demo").text
     assert 'data-group="esito"' in page_ and "Esito calcolato" in page_
+
+
+def test_creative_assets_table(tmp_path):
+    """Le creatività importate compaiono nella pagina Creatività con l'immagine."""
+    import shutil
+
+    from fastapi.testclient import TestClient
+
+    from copilota.data import SAMPLE_DIR, write_table
+    from copilota.web import app as webapp
+
+    folder = tmp_path / "demo"
+    shutil.copytree(SAMPLE_DIR, folder)
+    acc = next(r for r in webapp.CsvSource(folder).read("accounts") if r["platform"] == "meta")
+    ad = next(r for r in webapp.CsvSource(folder).read("meta_ad_daily")
+              if r["account_id"] == acc["account_id"])
+    name = "a" * 32 + ".jpg"
+    (folder / "creativita").mkdir()
+    (folder / "creativita" / name).write_bytes(b"\xff\xd8\xff")
+    write_table(folder, "meta_ad_creatives", [{
+        "account_id": acc["account_id"], "ad_id": ad["ad_id"], "creative_id": "c1",
+        "format": "statico", "title": "Titolo vero", "body": "", "link_url": "", "cta": "",
+        "n_images": 3, "image_file": name}])
+    webapp.app.state.data_root = tmp_path
+    try:
+        client = TestClient(webapp.app)
+        page = client.get(f"/c/demo/creativita?account={acc['account_id']}").text
+        assert "Annunci e creatività" in page and "Titolo vero" in page and name in page
+        assert client.get(f"/c/demo/creativita/img/{name}").status_code == 200
+        assert client.get("/c/demo/creativita/img/..%2Faccounts.csv").status_code == 404
+    finally:
+        del webapp.app.state.data_root

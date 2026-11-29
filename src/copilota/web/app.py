@@ -518,6 +518,48 @@ def todo_page(request: Request, slug: str, account: str = "", item: str = "",
     }, nav="dafare", board=board)
 
 
+def creative_assets(source, account_id: str, as_of: date | None, days: int = 30) -> list[dict]:
+    """Annunci Meta dell'account con la loro creatività vera e i numeri degli ultimi `days`
+    giorni, ordinati per spesa. Vuoto se le creatività non sono state importate."""
+    creatives = {c["ad_id"]: c for c in _safe(source, "meta_ad_creatives")
+                 if c["account_id"] == account_id}
+    if not creatives:
+        return []
+    rows = [r for r in _safe(source, "meta_ad_daily") if r["account_id"] == account_id
+            and (as_of is None or r["date"] <= as_of)]
+    if not rows:
+        return []
+    end = max(r["date"] for r in rows)
+    start = end - timedelta(days=days - 1)
+    camps = {c["campaign_id"]: c["campaign_name"] for c in _safe(source, "meta_campaigns")}
+    ads: dict[str, dict] = {}
+    for r in rows:
+        if r["date"] < start or r["ad_id"] not in creatives:
+            continue
+        a = ads.setdefault(r["ad_id"], {**creatives[r["ad_id"]], "ad_name": r["ad_name"],
+                                        "campaign": camps.get(r["campaign_id"], ""),
+                                        "spend": 0.0, "leads": 0.0, "last": r["date"]})
+        a["spend"] += r["spend"]
+        a["leads"] += r["leads"]
+        a["last"] = max(a["last"], r["date"])
+    for a in ads.values():
+        a["cpl"] = a["spend"] / a["leads"] if a["leads"] else None
+        a["active"] = a["last"] >= end - timedelta(days=2)
+    return sorted(ads.values(), key=lambda a: -a["spend"])
+
+
+@app.get("/c/{slug}/creativita/img/{name}")
+def creative_image(slug: str, name: str):
+    from fastapi.responses import FileResponse
+
+    if not re.fullmatch(r"[0-9a-f]{32}\.jpg", name):  # solo i file scritti dall'importatore
+        raise HTTPException(404, "Immagine non trovata")
+    path = client_dir(slug) / "creativita" / name
+    if not path.exists():
+        raise HTTPException(404, "Immagine non trovata")
+    return FileResponse(path, media_type="image/jpeg")
+
+
 def _account_view(request: Request, slug: str, account: str, view: str,
                   al: str | None, msg: str | None):
     source = CsvSource(client_dir(slug))
@@ -535,6 +577,8 @@ def _account_view(request: Request, slug: str, account: str, view: str,
         "maps": [f for f in ev["findings"] if f.issue_code == "diversity_map"],
         "reviews": (creative_review.build(view_source, client_dir(slug), acc["account_id"])
                     if view == "creativita" and acc["platform"] == "meta" else None),
+        "assets": creative_assets(view_source, acc["account_id"], as_of)
+        if view == "creativita" else [],
         "semaforo_class": SEMAFORO_CLASS, "nav_account": account,
         "checks_sorted": sorted(ev["checks"], key=lambda c: -c.status.rank),
     }, nav=view)
