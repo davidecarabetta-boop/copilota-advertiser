@@ -89,7 +89,7 @@ def test_main_fails_closed_without_rules(monkeypatch, capsys, tmp_path):
 
 
 def test_google_write_tools_of_v006_blocked():
-    """Server ufficiale v0.0.6: asset, video ed etichette scrivono, anche con i nomi senza prefisso."""
+    """Server ufficiale v0.0.6: asset, video ed etichette scrivono, con o senza prefisso."""
     for t in ("assets_create_asset", "assets_upload_video_asset", "labels_manage_labels",
               "labels_manage_label_associations", "manage_labels", "manage_label_associations"):
         assert blocca.is_blocked(f"mcp__abc123__{t}"), t

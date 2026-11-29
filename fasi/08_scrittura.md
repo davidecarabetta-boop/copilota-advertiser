@@ -8,6 +8,24 @@ Permettere agli advertiser di eseguire dalla chat le modifiche consentite usando
 - In `regole.yaml → strumenti_mcp` ogni strumento dei due MCP è classificato: `lettura`, oppure `scrittura` con l'azione a cui corrisponde.
 - Possibilità di distribuire **impostazioni gestite** (managed settings) di Claude Code ai PC degli advertiser.
 
+## Google Ads: esecutore stretto sulle API (decisione 2026-11-29)
+Il connettore ufficiale Google Ads v0.0.6 scrive solo asset in libreria, video ed etichette: non cambia budget, target né stato delle campagne. Per Google le voci approvate si applicano con `src/copilota/executor.py` sulle API di Google Ads. Su Meta resta l'MCP ufficiale con gli hook qui sotto.
+
+**Human in the loop sempre, non configurabile** (`regole.yaml → esecuzione`; se qualcuno prova ad allentarlo, l'esecutore si ferma):
+1. **Due passi separati.** *Prepara*: controlli, rilettura del valore su Google, prova a vuoto con `validate_only`, anteprima che scade dopo 15 minuti. Non cambia niente; lo può chiedere anche Claude. *Conferma*: solo una persona, dal pulsante dell'app, in una pagina a parte.
+2. **Solo voci approvate, una modifica per conferma**, niente valori liberi: si applica il valore scritto nella voce.
+3. **Ruolo e quattro occhi.** Conferma chi arriva al livello di chi decide; per budget, target, struttura e strategia chi conferma non può essere chi ha approvato.
+4. **Conferma scritta.** Per budget, target e stato si riscrive il valore nuovo.
+5. **Limiti di `regole.yaml`.** Oltre la variazione massima l'esecutore rifiuta e la modifica la fa a mano il senior. Vale anche il raffreddamento, il massimo di modifiche al giorno, il blocco con Segnali rossi, apprendimento e test. Budget condivisi e strategie di portafoglio: rifiuta.
+6. **Rilettura alla conferma.** Se su Google il valore è cambiato dopo l'anteprima, non applica niente.
+7. **Riautenticazione.** La scrittura vera parte solo se chi conferma ha appena rifatto l'accesso Google (password e 2FA). In locale non c'è, quindi in locale non si scrive mai.
+8. **Claude non conferma.** `hooks/blocca_conferme.py` gli blocca pagine di conferma, codice di conferma e credenziali di scrittura, da shell, web e browser.
+9. **Credenziali separate.** Quelle di scrittura (`GOOGLE_ADS_WRITE_*`) stanno solo nel server dell'app, in Secret Manager, con un utente Google Ads diverso da quello di lettura. Mai sul PC dell'advertiser.
+10. **Interruttore generale** `esecuzione.scrittura_attiva: false` fino all'avvio della fase 08: la conferma fa tutti i controlli e si ferma prima di scrivere.
+11. **Registro.** Ogni anteprima e conferma resta in `executions` (chi ha preparato, chi ha confermato, prima e dopo, esito); la voce passa ad «applicata» con il nome di chi ha confermato.
+
+Per accenderlo servono: developer token con accesso Basic, utente di scrittura nell'MCC, hosting con Google Workspace SSO e riautenticazione, un mese di prove a vuoto su Rattix senza errori. Si parte con budget e pausa/riattivazione su un solo account.
+
 ## Due modalità separate: lettura e applicazione
 Lettura e scrittura **non stanno mai nella stessa sessione** (`regole.yaml → modalita`).
 

@@ -4,7 +4,7 @@ Il resto del codice chiama solo `source.read("nome_tabella")` e riceve righe gi√
 """
 
 import csv
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -125,6 +125,15 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "start": _opt(date.fromisoformat),
         # modifica strutturata per Editor e per il prompt MCP (JSON, vedi copilota.apply)
         "change": str, "decided_by": str,
+    },
+    # Esecuzioni su Google Ads via API (copilota.executor): anteprima, conferma, esito.
+    # stato: anteprima | applicata | bloccata | rifiutata | scaduta | sostituita
+    "executions": {
+        "id": str, "entry_id": str, "account_id": str, "campaign_id": str,
+        "change_type": str, "action": str, "before": str, "after": str,
+        "prepared_by": str, "created_at": datetime.fromisoformat,
+        "expires_at": datetime.fromisoformat, "confirmed_by": str,
+        "confirmed_at": _opt(datetime.fromisoformat), "status": str, "message": str,
     },
     # Diagnosi fatte in chat con Claude e salvate dall'app (copilota.chat_findings)
     "chat_findings": {

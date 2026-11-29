@@ -667,6 +667,42 @@ piattaforme:
       verificata: 2026-11-27
 
 # ---------------------------------------------------------------------------------------------
+# ESECUZIONE SU GOOGLE ADS VIA API (decisione 2026-11-29, src/copilota/executor.py).
+# Il connettore ufficiale Google (v0.0.6) non cambia budget, target né stato: le voci approvate
+# del registro si applicano con un esecutore stretto sulle API di Google Ads.
+# HUMAN IN THE LOOP SEMPRE: nessuna modifica parte senza il clic di una persona nell'app.
+# Claude e gli MCP possono solo preparare l'anteprima (prova a vuoto); confermare no.
+# Queste regole possono solo stringere: il codice rifiuta valori che tolgono la persona.
+# ---------------------------------------------------------------------------------------------
+esecuzione:
+  scrittura_attiva: false            # interruttore generale. false = solo prova a vuoto (validate_only): niente arriva a Google
+  piattaforme: [google]              # Meta passa dall'MCP ufficiale con gli hook (fase 08)
+  conferma_umana: sempre             # unico valore ammesso
+  conferma_da: app                   # solo dal pulsante dell'app, con utente entrato; mai da Claude, MCP o script
+  solo_voci_approvate: true          # anche le azioni «puoi farlo» devono essere approvate nel registro
+  anteprima_valida_minuti: 15        # oltre, l'anteprima scade e va rifatta
+  una_modifica_per_conferma: true    # ogni conferma applica una sola modifica di una sola campagna
+  # Quattro occhi: chi conferma non può essere chi ha approvato la voce
+  quattro_occhi: [budget_giornaliero, target_offerta, struttura_campagne, strategia_obiettivo_valore]
+  # Conferma scritta: per confermare si riscrive il valore nuovo (niente clic distratti)
+  conferma_scritta: [budget_giornaliero, target_offerta, struttura_campagne]
+  oltre_limite: rifiuta              # oltre variazione_max_pct l'esecutore non applica: lo fa a mano il senior
+  rileggi_prima_di_applicare: true   # il valore attuale deve essere ancora quello dell'anteprima
+  # Una persona vera: per scrivere davvero chi conferma rifà l'accesso Google (password e 2FA)
+  # in quel momento. In locale, senza SSO, la scrittura resta impossibile anche con l'interruttore acceso.
+  conferma_richiede_riautenticazione: true
+  # Claude non conferma mai: l'hook hooks/blocca_conferme.py gli blocca le pagine di conferma,
+  # il codice di conferma e le credenziali di scrittura. Le credenziali di scrittura stanno solo
+  # nel server dell'app (Secret Manager), mai sul PC dell'advertiser.
+  vietato_a_claude: ["/esegui/", "executor.confirm", "confirm(", "GOOGLE_ADS_WRITE_"]
+  # Tipi di modifica che l'esecutore conosce (colonna `change` del registro) e azione di riferimento.
+  # Tutto il resto (negative, annunci, asset, esclusioni, strategie) NON si applica da qui.
+  tipi:
+    budget_daily: budget_giornaliero
+    target_cpa: target_offerta
+    status: struttura_campagne       # pausa o riattivazione di una campagna: serve il senior
+
+# ---------------------------------------------------------------------------------------------
 # MODALITÀ: lettura e scrittura non stanno mai nella stessa sessione (decisione 2026-11-23).
 # ---------------------------------------------------------------------------------------------
 modalita:

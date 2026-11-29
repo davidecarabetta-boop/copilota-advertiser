@@ -105,6 +105,24 @@
         {% else %}<p class="muted">{{ ap.editor_note }}</p>{% endif %}
       </div>
     </details>
+    {% if ap.api %}{% set api = ap.api %}
+    <details class="apply-panel"{% if api.open %} open{% endif %}><summary class="btn">Applica su Google (API)</summary>
+      <div class="apply-body">
+        {% if api.error %}<p class="note">{{ api.error }}</p>
+        {% elif api.open %}
+        <p>C'è un'anteprima aperta, validata da Google: <a href="/esegui/{{ sl }}/{{ api.open.id }}">vai alla conferma</a> (scade alle {{ api.open.expires_at.strftime('%H:%M') }}).</p>
+        {% else %}
+        <p>Primo passo: il Copilota rilegge il valore su Google e chiede a Google di validare la modifica senza applicarla. Poi una persona conferma in una pagina a parte.</p>
+        {% if api.last %}<p class="muted">Ultimo tentativo: {{ api.last.status }}{% if api.last.message %} ({{ api.last.message }}){% endif %}.</p>{% endif %}
+        <form method="post" action="/a/{{ sl }}/{{ e.account_id }}/registro/{{ e.id }}/anteprima">
+          {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+          <div class="buttons"><button class="btn primary" type="submit">Prepara l'anteprima su Google</button></div>
+        </form>
+        {% endif %}
+        {% if not api.active %}<p class="muted">Scrittura spenta fino alla fase 08: si vede tutto il percorso, niente arriva a Google.</p>{% endif %}
+      </div>
+    </details>
+    {% endif %}
     <details class="apply-panel"><summary class="btn">Crea prompt per MCP</summary>
       <div class="apply-body">
         <p>Da incollare in Claude Code: controlla i valori, mostra l'anteprima e aspetta il tuo ok prima di applicare con l'MCP ufficiale. Finché la scrittura non è attiva (fase 08) si ferma prima di scrivere.</p>

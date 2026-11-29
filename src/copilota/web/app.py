@@ -26,6 +26,7 @@ from copilota import (
     chat_findings,
     creative_review,
     dismissed,
+    executor,
     learning,
     outcome,
     postclick,
@@ -382,6 +383,8 @@ def client_board(slug: str, as_of: date | None = None) -> dict:
                          f"{days} {'giorno' if days == 1 else 'giorni'}")
                 sub = f"{PLATFORM_LABEL[a['platform']]} · {e['campaign_name']}"
                 e["apply"] = apply.build(e, client_label(slug), a["name"])
+                if e["apply"] and e["apply"].get("ready"):
+                    e["apply"]["api"] = _api_state(folder_of(slug), e)
                 if e["is_due"]:  # esito calcolato, da confermare chiudendo la verifica
                     e["outcome"] = outcome.evaluate(view, e, th, log_all)
                 if e["pipeline"]:
@@ -790,6 +793,124 @@ def dismiss_task(request: Request, slug: str, account_id: str, rule: str = Form(
     msg = f"«{title}»: scartata. Torna fra {days} giorni se è ancora vera."
     return RedirectResponse((("/oggi" if back == "/oggi" else f"/c/{slug}")
                              + f"?msg={quote(msg)}"), status_code=303)
+
+
+# ---------- Esecuzione su Google Ads via API (persona sempre nel mezzo) ----------
+
+def folder_of(slug: str) -> Path:
+    return client_dir(slug)
+
+
+def _gateway():
+    """Accesso in scrittura a Google Ads: solo dal server dell'app, mai dal PC con Claude."""
+    gw = getattr(app.state, "google_gateway", None)
+    return gw if gw is not None else executor.gateway_from_env()
+
+
+def _exec_context(source, account: dict) -> executor.Context:
+    th = load_thresholds(account["client"])
+    checks = check_account(source, account, th)
+    status = [s for s in _safe(source, "object_status")
+              if s["account_id"] == account["account_id"]]
+    return executor.Context(
+        today=date.today(),
+        signals_blocking=any(c.status.name == "RED" and c.blocking for c in checks),
+        learning_or_test={s["campaign_id"] or s["object_id"] for s in status
+                          if s["learning"] or s["in_test"]})
+
+
+def _api_state(folder: Path, e: dict) -> dict | None:
+    """Cosa mostrare nella scheda: si può preparare l'anteprima? ce n'è una aperta?"""
+    if e["platform"] != "google" or e["status"] != "approvata":
+        return None
+    try:
+        r = executor.rules()
+    except executor.Refused as why:
+        return {"error": str(why)}
+    rows = [x for x in executor._read(folder) if x["entry_id"] == e["id"]]
+    open_ = next((x for x in sorted(rows, key=lambda x: x["created_at"], reverse=True)
+                  if x["status"] == "anteprima"), None)
+    return {"open": open_, "active": r.get("scrittura_attiva") is True,
+            "last": max(rows, key=lambda x: x["created_at"], default=None)}
+
+
+@app.post("/a/{slug}/{account_id}/registro/{entry_id}/anteprima")
+def execution_prepare(request: Request, slug: str, account_id: str, entry_id: str,
+                      back: str = Form("")):
+    """Anteprima con prova a vuoto su Google (validate_only). Non cambia niente."""
+    user = current_user(request)
+    if user is None:
+        return _need_login(back or f"/c/{slug}")
+    folder = client_dir(slug)
+    source = CsvSource(folder)
+    acc = next((a for a in source.read("accounts") if a["account_id"] == account_id), None)
+    if acc is None:
+        raise HTTPException(404, "Account non trovato")
+    gw = _gateway()
+    if gw is None:
+        msg = ("Accesso in scrittura a Google non configurato su questo server: l'anteprima "
+               "con Google non si può fare. Usa il testo per Editor.")
+    else:
+        try:
+            from datetime import datetime
+
+            p = executor.prepare(folder, entry_id, gw, user.name, datetime.now(),
+                                 _exec_context(source, acc))
+            return RedirectResponse(f"/esegui/{slug}/{p['id']}", status_code=303)
+        except executor.Refused as why:
+            msg = f"Anteprima non fatta. {why}"
+    return RedirectResponse(f"/c/{slug}?item={_uid('r', entry_id)}&msg={quote(msg)}",
+                            status_code=303)
+
+
+def _preview(slug: str, preview_id: str) -> tuple[Path, dict, dict]:
+    folder = client_dir(slug)
+    p = next((x for x in executor._read(folder) if x["id"] == preview_id), None)
+    if p is None:
+        raise HTTPException(404, "Anteprima non trovata")
+    entry = next((e for e in register.read(folder) if e["id"] == p["entry_id"]), None)
+    if entry is None:
+        raise HTTPException(404, "Voce non trovata")
+    return folder, p, entry
+
+
+@app.get("/esegui/{slug}/{preview_id}", response_class=HTMLResponse)
+def execution_page(request: Request, slug: str, preview_id: str, msg: str | None = None):
+    folder, p, entry = _preview(slug, preview_id)
+    r = executor.rules()
+    return page(request, "execute.html", {
+        "slug": slug, "client": client_label(slug), "p": p, "e": entry, "msg": msg,
+        "what": executor.describe(p), "active": r.get("scrittura_attiva") is True,
+        "typed": p["action"] in (r.get("conferma_scritta") or []),
+        "four_eyes": p["action"] in (r.get("quattro_occhi") or []),
+    }, nav="dafare")
+
+
+@app.post("/esegui/{slug}/{preview_id}")
+def execution_confirm(request: Request, slug: str, preview_id: str, typed: str = Form("")):
+    """Conferma di una persona. Unico punto da cui una modifica può arrivare a Google."""
+    from datetime import datetime
+
+    user = current_user(request)
+    if user is None:
+        return _need_login(f"/esegui/{slug}/{preview_id}")
+    folder, p, entry = _preview(slug, preview_id)
+    source = CsvSource(folder)
+    acc = next(a for a in source.read("accounts") if a["account_id"] == p["account_id"])
+    gw = _gateway()
+    if gw is None:
+        msg = "Accesso in scrittura a Google non configurato su questo server."
+    else:
+        try:
+            done = executor.confirm(folder, preview_id, user, typed, gw, datetime.now(),
+                                    _exec_context(source, acc), via=executor.VIA_APP,
+                                    reauthenticated=False)  # SSO non ancora presente
+            msg = f"Applicata su Google: {executor.describe(done)}"
+            return RedirectResponse(f"/c/{slug}?item={_uid('r', entry['id'])}&msg={quote(msg)}",
+                                    status_code=303)
+        except executor.Refused as why:
+            msg = str(why)
+    return RedirectResponse(f"/esegui/{slug}/{preview_id}?msg={quote(msg)}", status_code=303)
 
 
 # ---------- Diagnosi fatte in chat ----------
