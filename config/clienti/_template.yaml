@@ -3,13 +3,40 @@ cliente: NOME_CLIENTE
 google_ads_customer_id: ""      # senza trattini
 meta_ad_account_id: ""          # act_<id>
 ga4_property_id: ""             # serve dalla fase 03b
+clarity_project_id: ""          # opzionale, fase 03b; il token API va in Secret Manager / .env
 obiettivo: vendita_con_valore   # vendita_con_valore | lead_qualificato
 target:
   roas: null
   cpa: null
+economia:                       # serve a calcolare il pareggio (soglie.yaml, blocco valore)
+  # vendita_con_valore: ROAS di pareggio = 1 / margine di contribuzione,
+  # dove margine = margine lordo - spedizioni - fee di pagamento - perdita per resi
+  margine_lordo_pct: null
+  costo_spedizione_medio_pct: null   # sul valore dell'ordine
+  fee_pagamento_pct: null
+  resi_pct: null
+  # lead_qualificato: CPA di pareggio = valore del lead qualificato x quota lead qualificati
+  valore_lead_qualificato: null
+  quota_lead_qualificati_pct: null
+perimetro:
+  linee: []                     # linee di business, come compaiono nel naming
+  paesi: []
+naming:                         # schema dei nomi campagna per piattaforma; il funnel dal nome è solo una conferma
+  google: ""
+  meta: ""
+crm:                            # senza CRM il Copilota non può giudicare la qualità e le riattivazioni passano al senior
+  fonte: ""                     # export aggregato, mai dati personali nel tool
+  collegamento: ""              # utm_campaign | utm_content | gclid/fbclid (più fine = qualità fino all'annuncio)
+  utm_da: final_url_suffix
+  stati:
+    avanzati: []
+    vinti: []
+  rinomine: []                  # campagne con utm cambiata nel tempo, abbinate per id
 brand:
   termini: []                   # per brand in PMax (fase 04)
-  linee_guida: ""
+  confine_di_parola: true
+  linee_guida: ""               # sfondi generati, prezzo nascosto, testo generato: ammessi o no
+budget_concordati: []           # campagne con budget fissato dal cliente
 durata_media_concept_giorni: null
 awareness:                      # solo se l'account ha campagne di notorietà (fase 04, scala awareness)
   obiettivi:

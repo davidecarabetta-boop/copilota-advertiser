@@ -10,6 +10,8 @@ Trasformare `findings_daily` nella to-do dell'advertiser: poche attività, ordin
 - Sezione fissa **"Da non toccare"**: campagne in apprendimento, oggetti in raffreddamento (da `regole.yaml`), decisioni prese con il cliente.
 - Un'attività già proposta e non eseguita non si duplica: si aggiorna.
 - Un'attività del Copilota scartata da chi decide (pulsante "Non serve? Scartala", con chi e perché) esce da "Da fare" e resta tra i "Non toccare" con il motivo. Torna dopo `registro.riproponi_scartate_dopo_giorni` (soglie.yaml, 60), solo se è ancora vera. Una proposta diversa (es. un accorpamento con altre campagne) è nuova. I ticket non si scartano. Tabella `task_dismissals`, modulo `copilota.dismissed`.
+- **Ordine dal macro all'inserzione**: a parità di priorità, prima le attività sul tipo di campagna e funnel, poi campagna, gruppo, inserzione. Ogni attività riporta il percorso (es. `Prospecting › AUTO LEAD › BROAD_OUT_STOCK_G › OutOfStock`), così l'advertiser sa dove intervenire e non interviene sotto un livello che ha già un problema aperto sopra.
+- Il briefing è la **vista ADV**: 8 settimane di storico al massimo, solo azioni operative. KPI di business, margine, incrementalità e trend di mesi vanno nella vista business (fase 06), non qui.
 
 ## Testi
 - Generati con Claude a partire dal finding strutturato e da un prompt con esempi (i testi del mockup sono il riferimento di tono).

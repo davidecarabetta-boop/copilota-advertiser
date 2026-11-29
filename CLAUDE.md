@@ -16,9 +16,9 @@ Non si costruiscono funzioni da "vecchio advertising" (micro-gestione di keyword
 ## Moduli
 | Modulo | Cosa fa |
 |---|---|
-| Segnali (cancello) | Controlli su tracking, obiettivo, valore, first-party, volume. Se è rosso, il resto si blocca per l'account |
-| Google Ads | Consolidamento, diagnosi target, canali PMax, copertura asset, esclusioni |
-| Meta Ads | Struttura, semaforo affaticamento, miglioramenti Advantage+ creative, esclusioni |
+| Segnali (cancello) | Controlli su tracking, obiettivo, valore, first-party (liste Customer Match e conversioni offline: stato, aggiornamento, match rate, uso), volume, tracciabilità verso il CRM. Se è rosso: ticket, e bloccati obiettivo, strategia, target, budget e struttura; restano pause, negative e nuove creatività |
+| Google Ads | Consolidamento, diagnosi target, reti e canali (PMax, partner di ricerca, posizionamenti), copertura asset, esclusioni |
+| Meta Ads | Struttura, semaforo affaticamento, posizionamenti (Facebook, Instagram, posizioni, dispositivi), pubblici e liste clienti, miglioramenti Advantage+ creative, esclusioni |
 | Creatività | Mappa della diversità, brief per i buchi, invio al tool creativo, risultati per concept |
 | Post-click | Diagnosi a quadranti CTR × conversione, pertinenza annuncio ↔ landing page, problemi del sito e CRO dal funnel GA4. Se il problema è il sito, l'advertiser non tocca le campagne e apre un ticket |
 | Misurazione | Brand in PMax, clienti esistenti su Meta, attribuzione |
@@ -26,6 +26,13 @@ Non si costruiscono funzioni da "vecchio advertising" (micro-gestione di keyword
 | Briefing | La to-do dell'advertiser: cosa succede, perché, come fare, cosa non fare |
 
 Fuori perimetro (esistono già altri tool o non servono ora): alert, guardiano del budget, gestione lead.
+
+## Qualità dei lead
+Il KPI dell'advertiser è il **costo per lead avanzato dal CRM**, non il CPL della piattaforma (prova Rattix: senza CRM il tool proponeva di riattivare una creatività con lead economici ma finti). Senza CRM collegato il briefing lo dice e le riattivazioni passano al senior.
+
+## Due viste
+- **Vista ADV** (advertiser, operativa, al massimo 8 settimane): si parte sempre dal macro e si scende, **tipo campagna e funnel → campagna → gruppo → inserzione**, ognuno con le sue metriche e analisi, così l'advertiser interviene su ogni cosa in ordine e al livello giusto.
+- **Vista business** (senior e cliente): KPI di business, margine e pareggio, incrementalità, test, trend di mesi. Fissa i vincoli che la vista ADV applica.
 
 ## Fonte unica delle regole
 - `config/regole.yaml`: azioni ammesse, livello (`puoi_farlo`, `serve_senior`, `vietato`), limiti.
@@ -54,6 +61,6 @@ Si lavora una fase alla volta, nell'ordine dei file in `fasi/`. Ogni fase ha obi
 - Mai scrivere sulle piattaforme prima della fase 08. Fino ad allora gli strumenti di scrittura degli MCP ufficiali restano negati nelle impostazioni (`deny`).
 - Segreti (developer token, token Meta, credenziali GCP) solo in Secret Manager o `.env` locale ignorato da git. Mai nel codice, mai nei log.
 - Query BigQuery pesanti: dry run prima, con stima dei byte.
-- Nessun dato personale (email, telefoni) nelle tabelle di analisi. Le liste Customer Match restano fuori dal tool.
+- Nessun dato personale (email, telefoni) nelle tabelle di analisi. Liste Customer Match e conversioni offline: il tool ne legge e analizza i metadati (dimensione, date, match rate, stato, uso nelle campagne), mai il contenuto; caricarle o modificarle resta alle pipeline del team analytics.
 - Nomi di tabelle, campi e codice in inglese; testi per l'advertiser in italiano.
 - Testi per l'advertiser: frasi brevi, niente gergo non spiegato, sempre la struttura cosa / perché / come / non fare.

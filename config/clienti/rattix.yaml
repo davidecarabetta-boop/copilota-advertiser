@@ -3,20 +3,35 @@ google_ads_customer_id: "3107401529"   # Rattix (Italia). L'altro account, Ratti
 meta_ad_account_id: act_347410153   # Ratti Auto: unico account Meta Italia (auto + moto)
 # Esclusi (Spagna, campagne ES_spa): Google 6467759995 Rattix Motors,
 # Meta act_2607401729652023 Rattix Motors, act_1723983254893161 Rattix Motors - SearchOn
-perimetro:                      # tutto l'Italia: auto, moto, noleggio (naming <paese>|<funnel>|<LINEA>|...)
-  linee: [AUTO_B2C, AUTO_C2B, MOTO_B2C, RENT_B2C, RENT_NLT]
+perimetro:                      # tutto l'Italia: auto, moto, noleggio
+  linee: [AUTO_B2C, AUTO_C2B, MOTO_B2C, RENT_B2C, RENT_NLT, RENT_NMT]   # RENT_NMT in pausa dal 20/11/2026
   paesi: [IT]
-ga4_property_id: ""
-obiettivo: lead_qualificato     # tutte le campagne Google sono Max conversioni senza valore, conversioni = lead form/contatti
+naming:                         # come leggere la linea dai nomi delle campagne
+  google: "<paese>|<funnel>|<LINEA>|<rete>|<tipo>|<nome>"   # es. IT_ita|LF|AUTO_B2C|GOO|PMAX|auto_rattix
+  meta: "<paese> | <funnel> | <LINEA con ' I '> | META | ..."   # es. IT_ita | LF | AUTO I B2C | META | SOC | LEAD I RMK_D
+  funnel: {LF: lower funnel, MF: middle funnel, UF: upper funnel}   # conferma, non unica fonte: vale tipo campagna e pubblico
+ga4_property_id: ""             # da trovare: proprietà Rattiauto, Moto Rattix, RentRattix (connettore GA4 da ricollegare)
+clarity_project_id: ""          # da verificare se Rattix usa Clarity
+obiettivo: lead_qualificato     # Google: Max conversioni senza valore; conversioni = lead form/contatti
 target:
   roas: null
   cpa: null
-brand:
-  termini: [ratti, rattix]
-  linee_guida: ""
-durata_media_concept_giorni: null
-tracciamento_verificato: "2026-11-22"   # confermato da SearchOn: lato tracciamento è tutto ok
-crm:                            # export Salesforce "Lead con prodotto e prezzo" (solo auto); fasi confermate da SearchOn il 2026-11-22
+economia:                       # lead: da chiedere al cliente
+  valore_lead_qualificato: null
+  quota_lead_qualificati_pct: null   # ricavabile dal CRM (avanzati / lead)
+  margine_medio_auto_venduta: null   # alternativa al valore del lead
+crm:
+  fonte: "export Salesforce (Google Sheet), solo auto B2C vendita"   # moto, noleggio e ritiro auto: export da chiedere
+  collegamento: utm_campaign    # niente gclid, fbclid, utm_content: qualità solo per campagna
+  utm_da: final_url_suffix      # Google: l'utm vero è nel suffisso dell'URL finale, non nel nome
+  stati:
+    avanzati: [In trattativa, Trattativa F&I, Confermato, Accordato, Approvato, Consegnato]
+    vinti: [Consegnato, Confermato, Accordato, Approvato]   # da confermare con il cliente
+  valore_vinti: prezzo_listino_sito   # non è margine
+  rinomine:                     # stessa campagna, utm cambiata nel tempo (abbinare per id)
+    - {google_campaign_id: "23976954425", utm_prima: auto_pronta-consegna, utm_dopo: auto_promo}
+  da_chiedere: [utm_content con id annuncio, campo "mai avanzato" o data di avanzamento, export moto/noleggio/ritiro]
+  # export Salesforce "Lead con prodotto e prezzo" (solo auto); fasi confermate da SearchOn il 2026-11-22
   formato: salesforce_html
   colonna_data: Data creazione
   colonna_fase: Fase
@@ -29,6 +44,13 @@ crm:                            # export Salesforce "Lead con prodotto e prezzo"
   escludi:                      # Spagna fuori perimetro
     where: [rattix.es]
     utm_campaign_inizia_con: [ES_]
+brand:
+  termini: [ratti, rattix, motorattix, rentrattix]
+  confine_di_parola: true       # "ratti" non deve prendere "frattin" (concorrente)
+  linee_guida: ""               # da chiedere: sfondi generati, prezzo nascosto, testo generato ammessi?
+budget_concordati: []           # campagne con budget fissato dal cliente (escluse dal consolidamento)
+durata_media_concept_giorni: null
+tracciamento_verificato: "2026-11-22"   # confermato da SearchOn: lato tracciamento è tutto ok
 awareness:                      # obiettivi della scala awareness (situazione a ottobre 2026)
   obiettivi:
     cpm_video_youtube_eur: 0.87          # oggi 1,90; 0,87 era il livello del Q1 2026
