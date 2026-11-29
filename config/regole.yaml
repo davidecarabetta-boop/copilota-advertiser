@@ -701,7 +701,7 @@ strumenti_mcp:
   server_esclusi: ["ccd_*"]
   # Su MCP non riconosciuti (id opachi) si blocca ogni strumento con un verbo di scrittura.
   verbi_scrittura: [create, update, delete, remove, mutate, activate, pause, duplicate, upload,
-                    apply]
+                    apply, manage, set, add, enable, edit]
   meta:
     riconosci: ["ads_.*", "offer_report"]   # come si riconosce uno strumento del connettore Meta
     lettura:
@@ -762,7 +762,11 @@ strumenti_mcp:
       ads_permission_*: fatturazione_accessi_impostazioni_account
   google:
     riconosci: ["customers_list_accessible_customers", "metadata_get_resource_metadata",
-                "search_search"]   # da estendere con gli strumenti di scrittura
+                "search_search", "customers_.*", "metadata_.*", "search_.*", "assets_.*",
+                "labels_.*", "create_asset", "upload_video_asset", "manage_labels",
+                "manage_label_associations"]
+    # v0.0.6 del server ufficiale (2/11/2026): 4 scritture attive di default (asset nella libreria,
+    # video, etichette). Riconosciute come Google e non in `lettura`, quindi bloccate.
     lettura:
       - "customers_list_accessible_customers"
       - "metadata_get_resource_metadata"
