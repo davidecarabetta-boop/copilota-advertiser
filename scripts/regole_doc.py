@@ -164,6 +164,11 @@ def main() -> None:
         w("")
         w(cell(p["perche"]))
         w("")
+        if p.get("dati_necessari"):
+            w("**Non scatta ancora. Serve:** " + "; ".join(p["dati_necessari"]) + ".")
+            w("")
+            w(f"**Intanto, in chat:** {cell(p['chiedi_in_chat'])}")
+            w("")
         if p.get("proponi_se"):
             w("**Si propone solo se:**")
             for c in p["proponi_se"]:
@@ -243,6 +248,30 @@ def main() -> None:
     for t, v in d["tipi"].items():
         w(f"- **{v.get('nome', t)}:** " + "; ".join(x["testo"] for x in v["verifiche"]) + ".")
     w("")
+
+    # 8b. brief
+    br = r.get("brief") or {}
+    if br:
+        w("## 8b. Come si giudicano le richieste dei brief")
+        w("")
+        w(f"Da `regole.yaml → brief` ({br.get('stato', '')}). Una campagna nuova impara per circa "
+          f"{br['apprendimento_campagna_nuova_giorni']} giorni; una promo di "
+          f"{br['promo_breve_giorni']} giorni o meno ne perderebbe metà. Un brief generale si "
+          f"giudica dopo {br['risultato_brief_generale_dopo_giorni']} giorni più la maturazione "
+          "del CRM.")
+        w("")
+        w("| Richiesta | Perché | Esito | Soluzione e chi decide |")
+        w("|---|---|---|---|")
+        for k, q in br["richieste"].items():
+            esito = q.get("esito") or " / ".join(str(q[x]) for x in (
+                "se_esiste_simile", "oltre_il_passo") if q.get(x))
+            sol = q.get("soluzione") or ""
+            who = q.get("decide") or q.get("budget_decide") or ""
+            w(f"| `{k}` | {cell(q['perche'])} | {esito} | {sol}{' · ' if sol and who else ''}"
+              f"{('decide: ' + who) if who else ''} |")
+        u = br["sconosciuta"]
+        w(f"| qualsiasi altro tipo | {u['testo']} | {u['esito']} | decide: {u['decide']} |")
+        w("")
 
     # 9. non ancora attive
     w("## 9. Soglie previste, non ancora usate dal tool")

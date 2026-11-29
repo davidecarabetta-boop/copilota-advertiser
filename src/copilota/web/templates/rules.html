@@ -38,9 +38,11 @@
     {% set az = azioni.get(p.azione) if p.azione else None %}
     {% if az %}<span class="tag level-{{ az.livello }}">{{ {'puoi_farlo':'Puoi farlo','decide_specialist':'Decide lo specialist','serve_senior':'Serve il senior','vietato':'Vietato'}[az.livello] }}</span>{% else %}<span class="tag level-puoi_farlo">Puoi farlo</span>{% endif %}
     <span class="muted">{{ key }}</span>
+    {% if (p.stato or '').startswith('in attesa dei dati') %}<span class="pill warn">Non scatta ancora: mancano i dati</span>{% endif %}
   </div>
   <h3>{{ p.titolo }}</h3>
   <p>{{ p.perche }}</p>
+  {% if p.dati_necessari %}<p class="note">Serve: {{ p.dati_necessari | join('; ') }}. Finché manca, il controllo si fa in chat dalla pagina «Dati e controlli» dell'account.</p>{% endif %}
   <div class="parts">
     <div class="part"><h4>Si propone solo se</h4><ul class="steps">{% for c in p.proponi_se %}<li>{{ c.testo }}</li>{% endfor %}</ul></div>
     <div class="part dont"><h4>Non si propone se</h4>{% if p.non_proporre_se %}<ul class="steps">{% for c in p.non_proporre_se %}<li>{{ c.testo }}</li>{% endfor %}</ul>{% else %}<p class="muted" style="color:var(--muted)">Nessuna esclusione.</p>{% endif %}</div>

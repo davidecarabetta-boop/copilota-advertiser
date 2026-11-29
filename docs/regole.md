@@ -123,6 +123,29 @@ I KPI li decide lo specialist per piattaforma e linea. Se una campagna costa pi�
 
 **Verifica:** dopo 14 giorni — La campagna rientra nei KPI dello specialist
 
+### `campagna_sotto_pareggio` — Segnalare allo specialist una campagna e-commerce sotto il pareggio
+
+**Livello:** Decide lo specialist · **Stato:** bozza 2026-11-29
+
+Per un e-commerce il business è il margine, non il ROAS della piattaforma. Se il fatturato che GA4 dà alla campagna, moltiplicato per il margine di contribuzione, non copre la spesa, ogni euro speso costa più di quanto rende. GA4 conta l'ultimo clic ed è prudente: lo specialist decide guardando anche quanto si attribuisce la piattaforma.
+
+**Si propone solo se:**
+- Il file cliente ha il margine (blocco economia)
+- La campagna ha abbastanza ordini GA4 nel periodo (soglie.yaml → valore.ordini_min)
+- Il ROAS sul fatturato GA4 è sotto il ROAS di pareggio
+- La campagna pesa almeno il 10% della spesa dell'account
+
+**Non si propone se:**
+- La campagna è in un test o in apprendimento
+
+**Come si fa:**
+1. Mostra la scheda allo specialist: spesa, fatturato GA4, margine stimato e quanto si attribuisce la piattaforma
+2. Lo specialist decide: target ROAS, budget, prodotti nel feed o niente (se la campagna porta clienti nuovi che valgono nel tempo)
+3. Se cambia il target: al massimo il 15% alla volta, poi 14 giorni di attesa
+4. Se il margine nel file cliente non è confermato, prima si conferma quello
+
+**Verifica:** dopo 14 giorni — La campagna torna sopra il pareggio o lo specialist ha scritto perché la tiene
+
 ### `volume_sotto_kpi` — Segnalare allo specialist che i lead sono sotto il volume richiesto
 
 **Livello:** Decide lo specialist · **Stato:** confermata 2026-11-22
@@ -261,6 +284,179 @@ Se le persone cliccano ma non convertono, l'annuncio funziona: il problema è la
 
 **Verifica:** dopo 14 giorni — Il tasso di conversione torna vicino alla mediana o al livello di prima
 
+### `negative_dai_termini` — Aggiungere negative dai termini di ricerca che spendono senza convertire
+
+**Livello:** Puoi farlo (advertiser) · **Stato:** in attesa dei dati
+
+Le ricerche che non c'entrano con quello che si vende consumano budget e insegnano all'algoritmo il cliente sbagliato. Su Rattix le PMax auto prendevano ricerche di vendita auto e di noleggio, che sono altre linee.
+
+**Non scatta ancora. Serve:** Termini di ricerca degli ultimi 30 giorni per campagna (Search) e categorie di ricerca delle PMax.
+
+**Intanto, in chat:** Con l'MCP di Google Ads leggi i termini di ricerca degli ultimi 30 giorni di questa campagna. Elenca quelli con spesa almeno 2 volte il CPA target e zero conversioni, e quelli di un'altra linea del cliente. Escludi il brand e le keyword attive. Dammi la lista pronta da incollare come negative.
+
+**Si propone solo se:**
+- Il termine ha speso almeno 2 volte il CPA target della campagna senza conversioni
+- Oppure il termine cerca un'altra linea del cliente (perimetro.linee) o un'intenzione che non si vende (lavoro, usato gratis, recensioni)
+
+**Non si propone se:**
+- Il termine contiene il brand del cliente
+- Il termine è anche una keyword attiva in un'altra campagna
+
+**Come si fa:**
+1. Lista pronta da incollare: termine, corrispondenza (a frase o esatta), livello (campagna o account)
+2. Sulle PMax le negative vanno a livello di account o nella lista condivisa
+3. Controlla che la negativa non blocchi una keyword attiva
+
+**Verifica:** dopo 14 giorni — La spesa sui termini esclusi è a zero e il CPA della campagna non è salito
+
+### `brand_in_pmax` — Misurare quanto brand prende la PMax, e se escluderlo
+
+**Livello:** Serve il senior · **Stato:** in attesa dei dati
+
+Chi cerca il nome del cliente lo trova comunque. Se la PMax si prende quelle conversioni, il suo ROAS sembra migliore di quello che porta davvero. Escludere il brand cambia cosa impara l'algoritmo: si decide con il senior, meglio con un esperimento.
+
+**Non scatta ancora. Serve:** Categorie di ricerca delle PMax con conversioni; Termini del brand nel file cliente (brand.termini).
+
+**Intanto, in chat:** Con l'MCP di Google Ads leggi le categorie di ricerca delle PMax degli ultimi 30 giorni. Dimmi che quota di conversioni e di valore viene da ricerche con il brand del cliente (con il confine di parola del file cliente) e se esiste una Search brand attiva.
+
+**Si propone solo se:**
+- Il file cliente ha i termini del brand
+- Le ricerche brand portano più della quota in soglie.yaml (misurazione.quota_brand_in_pmax_alert_pct) delle conversioni della PMax
+- C'è una campagna Search sul brand che può prendere quelle ricerche
+
+**Non si propone se:**
+- La PMax è in un test o in apprendimento
+
+**Come si fa:**
+1. Mostra al senior quota brand, conversioni e ROAS della PMax con e senza brand
+2. Se il senior è d'accordo: esclusione del brand con un esperimento Google (metà traffico), non direttamente
+3. Durante l'esperimento non toccare budget e target della PMax
+
+**Verifica:** dopo 28 giorni — Conversioni totali dell'account (PMax + Search brand) uguali o più alte
+
+### `clienti_esistenti_prospecting` — Limitare i clienti esistenti nelle campagne di prospecting
+
+**Livello:** Serve il senior · **Stato:** in attesa dei dati
+
+Le campagne per trovare clienti nuovi spesso spendono su chi è già cliente: costa poco e converte, ma non porta niente in più. Advantage+ permette di fissare un tetto alla spesa sui clienti esistenti.
+
+**Non scatta ancora. Serve:** Spesa e risultati per segmento di pubblico (nuovi, coinvolti, clienti esistenti) delle campagne Advantage+; Elenco clienti caricato su Meta (stato e dimensione, mai il contenuto).
+
+**Intanto, in chat:** Con l'MCP di Meta leggi la spesa delle campagne di prospecting degli ultimi 30 giorni per segmento di pubblico (nuovi, coinvolti, clienti esistenti). Dimmi che quota di spesa e di risultati va ai clienti esistenti e se c'è un tetto impostato.
+
+**Si propone solo se:**
+- Su Meta c'è una lista clienti aggiornata usata come definizione di cliente esistente
+- In una campagna di prospecting i clienti esistenti prendono più del 20% della spesa
+
+**Non si propone se:**
+- La campagna è retargeting o fidelizzazione: lì i clienti esistenti sono il pubblico
+- La campagna è in un test o in apprendimento
+
+**Come si fa:**
+1. Mostra al senior la quota di spesa sui clienti esistenti e il loro costo per risultato
+2. Se il senior è d'accordo: tetto alla spesa sui clienti esistenti nelle impostazioni Advantage+ (non un'esclusione secca)
+3. La lista clienti la carica il team analytics, il Copilota non la tocca
+
+**Verifica:** dopo 14 giorni — Più risultati da nuovi clienti allo stesso costo
+
+### `advantage_creative_e_brand` — Allineare i miglioramenti Advantage+ creative alle linee guida del brand
+
+**Livello:** Puoi farlo (advertiser) · **Stato:** in attesa dei dati
+
+Meta può cambiare da sola le creatività (sfondi generati, testo riscritto, musica, ritaglio). Alcuni clienti non li accettano: se le linee guida li vietano, vanno spenti; se sono permessi e spenti, si perde una leva gratuita.
+
+**Non scatta ancora. Serve:** Impostazioni dei miglioramenti Advantage+ per ogni annuncio attivo; Linee guida del brand nel file cliente (brand.linee_guida).
+
+**Intanto, in chat:** Con l'MCP di Meta leggi, per ogni annuncio attivo, quali miglioramenti Advantage+ creative sono accesi. Confrontali con le linee guida del brand nel file cliente e dimmi cosa va spento o acceso.
+
+**Si propone solo se:**
+- Il file cliente dice quali miglioramenti sono ammessi
+- Un annuncio attivo ha un miglioramento acceso che le linee guida vietano, o spento uno che permettono
+
+**Non si propone se:**
+- L'annuncio è in un test
+
+**Come si fa:**
+1. Elenco degli annunci con il miglioramento da cambiare, uno per riga
+2. Si cambia solo nella direzione delle linee guida
+3. Se le linee guida mancano, si chiedono al cliente prima di tutto
+
+**Verifica:** dopo 14 giorni — Gli annunci rispettano le linee guida e il costo per risultato non è peggiorato
+
+### `rsa_debole` — Aggiungere un annuncio adattabile dove manca o è debole
+
+**Livello:** Puoi farlo (advertiser) · **Stato:** in attesa dei dati
+
+Un gruppo di annunci Search con un solo annuncio, o con efficacia «Scarsa», dà all'algoritmo pochi testi da combinare. Gli annunci esistenti non si toccano: se ne aggiunge uno nuovo, con titoli diversi davvero (angoli, non sinonimi).
+
+**Non scatta ancora. Serve:** Annunci adattabili attivi per gruppo, con l'efficacia dell'annuncio.
+
+**Intanto, in chat:** Con l'MCP di Google Ads elenca i gruppi di annunci Search attivi con meno di 2 annunci adattabili attivi o con efficacia «Scarsa», con la spesa degli ultimi 30 giorni.
+
+**Si propone solo se:**
+- Il gruppo ha meno di 2 annunci adattabili attivi, o uno con efficacia «Scarsa»
+- Il gruppo ha speso negli ultimi 30 giorni
+
+**Non si propone se:**
+- La campagna è in un test o in apprendimento
+
+**Come si fa:**
+1. Claude prepara titoli e descrizioni con i limiti di caratteri e i segnaposto per i dati del cliente
+2. Almeno 3 angoli diversi (prezzo, servizio, garanzia...) tra i titoli
+3. L'advertiser lo crea in Google Ads; quelli vecchi restano
+
+**Verifica:** dopo 14 giorni — Efficacia dell'annuncio almeno «Buona» e CTR del gruppo non sceso
+
+### `landing_non_pertinente` — Cambiare la pagina di destinazione quando non è quella giusta
+
+**Livello:** Serve il senior · **Stato:** in attesa dei dati
+
+Un annuncio su un prodotto che porta alla home o a una categoria generica fa cercare di nuovo chi ha cliccato. Il post-click lo vede come clic senza conversioni. Cambiare l'URL fa ripartire la valutazione dell'annuncio: decide il senior.
+
+**Non scatta ancora. Serve:** URL finali degli annunci attivi; Conversioni per pagina di destinazione da GA4.
+
+**Intanto, in chat:** Per le campagne segnalate dal post-click leggi gli URL finali degli annunci attivi e, con GA4, le conversioni per pagina di destinazione. Dimmi quali annunci portano a una pagina generica e se c'è una pagina più pertinente.
+
+**Si propone solo se:**
+- La campagna è tra quelle segnalate dal post-click (clic ok, conversione bassa)
+- L'annuncio parla di un prodotto o di un'offerta e porta a una pagina generica
+- Esiste una pagina più pertinente, funzionante e tracciata
+
+**Non si propone se:**
+- Il ticket post-click dice che il problema è il sito (modulo, velocità): prima si sistema quello
+
+**Come si fa:**
+1. Mostra al senior annuncio, pagina di oggi e pagina proposta
+2. Prima di cambiare: la pagina proposta si apre da mobile, ha il modulo o il carrello, è tracciata
+3. Si cambia l'URL di un annuncio alla volta
+
+**Verifica:** dopo 14 giorni — Il tasso di conversione dell'annuncio sale verso la mediana della campagna
+
+### `proponi_esperimento` — Fare una decisione grossa come esperimento, non come modifica diretta
+
+**Livello:** Serve il senior · **Stato:** in attesa dei dati
+
+Alcune decisioni cambiano molto e non si leggono con un prima e dopo: escludere il brand dalle PMax, spegnere i partner di ricerca, accorpare campagne. Con un esperimento metà traffico resta com'è e il confronto è vero. Serve abbastanza volume.
+
+**Non scatta ancora. Serve:** Volume di conversioni per campagna (c'è); Soglie dei test in soglie.yaml → test (ancora spente).
+
+**Intanto, in chat:** Per questa proposta del senior dimmi se la campagna ha abbastanza conversioni per un esperimento Google (o un test A/B Meta) di 4 settimane con metà traffico, e come impostarlo.
+
+**Si propone solo se:**
+- C'è una proposta del senior su brand, reti o struttura
+- La campagna ha abbastanza conversioni per un esperimento nei tempi delle soglie dei test
+
+**Non si propone se:**
+- Sulla stessa campagna c'è già un test
+- Durante una promo: il risultato non sarebbe leggibile
+
+**Come si fa:**
+1. Proponi al senior l'esperimento al posto della modifica: metà traffico, durata dalle soglie
+2. Durante l'esperimento non si tocca niente sulla campagna (guardrail blocco_se_in_test)
+3. A fine esperimento il senior decide se applicarlo a tutto
+
+**Verifica:** dopo 28 giorni — L'esperimento ha un risultato leggibile e il senior ha deciso
+
 ### `ticket_analytics` — Aprire un ticket al team analytics
 
 **Livello:** Puoi farlo (advertiser) · **Stato:** confermata 2026-11-22
@@ -353,6 +549,18 @@ Cosa si controlla quando una campagna è da guardare (`config/diagnosi.yaml`).
 - **Performance Max:** Quota di impressioni persa per budget (parte Search); Quota di impressioni persa per ranking (parte Search); Dove va la spesa: Search, Shopping, YouTube, Display, Discover; Quanto delle conversioni viene da ricerche del brand; Copertura degli asset group (video verticali, titoli, immagini).
 - **Demand Gen:** Creatività: varietà e stanchezza.
 - **Meta lead:** Frequenza nella finestra (oltre 3 le stesse persone vedono troppo gli annunci); Ad set in apprendimento o in test; Creatività stanche (semaforo); Pubblico e Advantage+: sovrapposizioni, esclusioni dei clienti.
+
+## 8b. Come si giudicano le richieste dei brief
+
+Da `regole.yaml → brief` (bozza 2026-11-29). Una campagna nuova impara per circa 7 giorni; una promo di 21 giorni o meno ne perderebbe metà. Un brief generale si giudica dopo 30 giorni più la maturazione del CRM.
+
+| Richiesta | Perché | Esito | Soluzione e chi decide |
+|---|---|---|---|
+| `nuova_campagna_google` | Consolidare, non frazionare: una campagna nuova si divide dati e ricerche con quelle che ci sono e riparte da zero. | modificata | Un asset group del brief dentro la campagna simile, che ha già i dati |
+| `nuova_campagna_meta` | Una campagna nuova parte da zero e impara per circa 7 giorni: le creatività vanno nella campagna lead che rende di più. | modificata | Creatività del brief nella campagna lead con il costo per lead qualificato più basso · decide: Specialist |
+| `budget_su` | Il budget sale a passi (regola budget_giornaliero), poi si guarda il risultato. | modificata | decide: Specialist |
+| `riattiva` | Riattivare un oggetto spento segue la proposta riattiva_oggetto. | sconsigliata | decide: Senior |
+| qualsiasi altro tipo | Il Copilota non ha una regola per questo tipo di richiesta: la valuta lo specialist. | non_so | decide: Specialist |
 
 ## 9. Soglie previste, non ancora usate dal tool
 

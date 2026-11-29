@@ -31,6 +31,23 @@ def proposals() -> dict:
 PLATFORM_LABEL = {"google": "Google Ads", "meta": "Meta"}
 
 
+def waiting_rules(platform: str | None = None) -> dict:
+    """Proposte scritte che non scattano ancora: aspettano un dato che l'estrazione non porta.
+
+    Si riconoscono da `stato: in attesa dei dati` e hanno `dati_necessari` e `chiedi_in_chat`.
+    Con `platform` restano solo quelle di quella piattaforma.
+    """
+    out = {}
+    for k, p in proposals().items():
+        if not str(p.get("stato", "")).startswith("in attesa dei dati"):
+            continue
+        plats = p.get("piattaforma") or ["google", "meta"]
+        plats = [plats] if isinstance(plats, str) else plats
+        if platform is None or platform in plats:
+            out[k] = p
+    return out
+
+
 def brief_rules() -> dict:
     """Come si giudicano le richieste dei brief (regole.yaml → brief)."""
     return _rules()["brief"]

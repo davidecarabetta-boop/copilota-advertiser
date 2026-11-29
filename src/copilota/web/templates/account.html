@@ -277,6 +277,16 @@
 {# ---------- Dati e controlli ---------- #}
 {% elif tab == 'dati' %}
   {% set miss = plan.missing | map(attribute='page') | list %}
+  {% if waiting_rules %}
+  <h2 class="section-title">Controlli che il Copilota non fa ancora da solo</h2>
+  <p class="muted">Le regole ci sono, ma mancano i dati per farle scattare. Intanto il controllo si fa in chat: copia la richiesta e incollala in Claude Code, che legge i dati con l'MCP {{ 'di Google Ads' if account.platform == 'google' else 'di Meta' }}.</p>
+  <ul class="plain">{% for key, r in waiting_rules.items() %}
+    <li class="card" style="gap:8px"><b>{{ r.titolo }}</b>
+      <p class="muted">Manca: {{ r.dati_necessari | join('; ') }}. <a href="/regole#{{ key }}">La regola</a></p>
+      <div class="ticket"><textarea id="ask-wait-{{ key }}" rows="3" readonly>{{ account.name }} ({{ 'Google Ads' if account.platform == 'google' else 'Meta' }} {{ account.account_id }}). {{ r.chiedi_in_chat }}</textarea>
+        <div><button class="btn" type="button" data-copy="ask-wait-{{ key }}">Copia la richiesta per Claude</button></div></div></li>
+  {% endfor %}</ul>
+  {% endif %}
   <h2 class="section-title">Dati da inserire a mano</h2>
   <p class="muted">Quello che Google e Meta non sanno. Vale per tutto il cliente {{ client }}.</p>
   <ul class="plain">

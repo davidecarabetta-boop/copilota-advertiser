@@ -37,6 +37,7 @@ from copilota.config import CONFIG_DIR, load_thresholds
 from copilota.creative import analyze_account
 from copilota.data import CsvSource, parse_rows, write_table
 from copilota.diagnosis import diagnose
+from copilota.rules import waiting_rules
 from copilota.selection import select
 from copilota.signals import META_CONV_OBJECTIVES, check_account, lead_quality, quality_measured
 from copilota.tasks import build_plan
@@ -585,6 +586,7 @@ def _account_view(request: Request, slug: str, account: str, view: str,
         "assets": creative_assets(view_source, acc["account_id"], as_of)
         if view == "creativita" else [],
         "semaforo_class": SEMAFORO_CLASS, "nav_account": account,
+        "waiting_rules": waiting_rules(acc["platform"]) if view == "dati" else {},
         "checks_sorted": sorted(ev["checks"], key=lambda c: -c.status.rank),
     }, nav=view)
 

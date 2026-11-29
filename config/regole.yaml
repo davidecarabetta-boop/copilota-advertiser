@@ -166,7 +166,7 @@ proposte:
 
   campagna_sotto_pareggio:
     stato: bozza 2026-11-29
-    azione: budget_giornaliero
+    azione: target_offerta         # la leva tipica è il target ROAS; budget e feed restano possibili
     titolo: Segnalare allo specialist una campagna e-commerce sotto il pareggio
     perche: >-
       Per un e-commerce il business è il margine, non il ROAS della piattaforma. Se il fatturato
@@ -321,6 +321,189 @@ proposte:
       - "Apri la pagina di destinazione da mobile e prova a compilare il modulo"
       - "Sulle campagne non cambiare niente finché il team sito non risponde"
     verifica: {dopo_giorni: 14, cosa: "Il tasso di conversione torna vicino alla mediana o al livello di prima"}
+
+  # ---- Proposte scritte, in attesa dei dati (2026-11-29) ----
+  # Coprono le azioni che prima nessuna regola proponeva. Non scattano finché l'estrazione non
+  # porta il dato in `dati_necessari`; intanto il controllo si fa in chat con «chiedi_in_chat».
+
+  negative_dai_termini:
+    stato: in attesa dei dati
+    piattaforma: google
+    azione: negative_keyword
+    titolo: Aggiungere negative dai termini di ricerca che spendono senza convertire
+    perche: >-
+      Le ricerche che non c'entrano con quello che si vende consumano budget e insegnano
+      all'algoritmo il cliente sbagliato. Su Rattix le PMax auto prendevano ricerche di vendita
+      auto e di noleggio, che sono altre linee.
+    dati_necessari: ["Termini di ricerca degli ultimi 30 giorni per campagna (Search) e categorie di ricerca delle PMax"]
+    proponi_se:
+      - {id: spesa_senza_conversioni, testo: "Il termine ha speso almeno 2 volte il CPA target della campagna senza conversioni"}
+      - {id: altra_linea, testo: "Oppure il termine cerca un'altra linea del cliente (perimetro.linee) o un'intenzione che non si vende (lavoro, usato gratis, recensioni)"}
+    non_proporre_se:
+      - {id: brand, testo: "Il termine contiene il brand del cliente"}
+      - {id: keyword_attiva, testo: "Il termine è anche una keyword attiva in un'altra campagna"}
+    procedura:
+      - "Lista pronta da incollare: termine, corrispondenza (a frase o esatta), livello (campagna o account)"
+      - "Sulle PMax le negative vanno a livello di account o nella lista condivisa"
+      - "Controlla che la negativa non blocchi una keyword attiva"
+    verifica: {dopo_giorni: 14, cosa: "La spesa sui termini esclusi è a zero e il CPA della campagna non è salito"}
+    chiedi_in_chat: >-
+      Con l'MCP di Google Ads leggi i termini di ricerca degli ultimi 30 giorni di questa campagna.
+      Elenca quelli con spesa almeno 2 volte il CPA target e zero conversioni, e quelli di
+      un'altra linea del cliente. Escludi il brand e le keyword attive. Dammi la lista pronta da
+      incollare come negative.
+
+  brand_in_pmax:
+    stato: in attesa dei dati
+    piattaforma: google
+    azione: brand_exclusion
+    titolo: Misurare quanto brand prende la PMax, e se escluderlo
+    perche: >-
+      Chi cerca il nome del cliente lo trova comunque. Se la PMax si prende quelle conversioni,
+      il suo ROAS sembra migliore di quello che porta davvero. Escludere il brand cambia cosa
+      impara l'algoritmo: si decide con il senior, meglio con un esperimento.
+    dati_necessari: ["Categorie di ricerca delle PMax con conversioni", "Termini del brand nel file cliente (brand.termini)"]
+    proponi_se:
+      - {id: brand_noto, testo: "Il file cliente ha i termini del brand"}
+      - {id: quota_brand, testo: "Le ricerche brand portano più della quota in soglie.yaml (misurazione.quota_brand_in_pmax_alert_pct) delle conversioni della PMax"}
+      - {id: search_brand, testo: "C'è una campagna Search sul brand che può prendere quelle ricerche"}
+    non_proporre_se:
+      - {id: in_test, testo: "La PMax è in un test o in apprendimento"}
+    procedura:
+      - "Mostra al senior quota brand, conversioni e ROAS della PMax con e senza brand"
+      - "Se il senior è d'accordo: esclusione del brand con un esperimento Google (metà traffico), non direttamente"
+      - "Durante l'esperimento non toccare budget e target della PMax"
+    verifica: {dopo_giorni: 28, cosa: "Conversioni totali dell'account (PMax + Search brand) uguali o più alte"}
+    chiedi_in_chat: >-
+      Con l'MCP di Google Ads leggi le categorie di ricerca delle PMax degli ultimi 30 giorni.
+      Dimmi che quota di conversioni e di valore viene da ricerche con il brand del cliente (con
+      il confine di parola del file cliente) e se esiste una Search brand attiva.
+
+  clienti_esistenti_prospecting:
+    stato: in attesa dei dati
+    piattaforma: meta
+    azione: esclusioni_pubblico_posizionamenti
+    titolo: Limitare i clienti esistenti nelle campagne di prospecting
+    perche: >-
+      Le campagne per trovare clienti nuovi spesso spendono su chi è già cliente: costa poco e
+      converte, ma non porta niente in più. Advantage+ permette di fissare un tetto alla spesa sui
+      clienti esistenti.
+    dati_necessari: ["Spesa e risultati per segmento di pubblico (nuovi, coinvolti, clienti esistenti) delle campagne Advantage+", "Elenco clienti caricato su Meta (stato e dimensione, mai il contenuto)"]
+    proponi_se:
+      - {id: lista_clienti, testo: "Su Meta c'è una lista clienti aggiornata usata come definizione di cliente esistente"}
+      - {id: quota_esistenti, testo: "In una campagna di prospecting i clienti esistenti prendono più del 20% della spesa"}
+    non_proporre_se:
+      - {id: retargeting, testo: "La campagna è retargeting o fidelizzazione: lì i clienti esistenti sono il pubblico"}
+      - {id: in_test, testo: "La campagna è in un test o in apprendimento"}
+    procedura:
+      - "Mostra al senior la quota di spesa sui clienti esistenti e il loro costo per risultato"
+      - "Se il senior è d'accordo: tetto alla spesa sui clienti esistenti nelle impostazioni Advantage+ (non un'esclusione secca)"
+      - "La lista clienti la carica il team analytics, il Copilota non la tocca"
+    verifica: {dopo_giorni: 14, cosa: "Più risultati da nuovi clienti allo stesso costo"}
+    chiedi_in_chat: >-
+      Con l'MCP di Meta leggi la spesa delle campagne di prospecting degli ultimi 30 giorni per
+      segmento di pubblico (nuovi, coinvolti, clienti esistenti). Dimmi che quota di spesa e di
+      risultati va ai clienti esistenti e se c'è un tetto impostato.
+
+  advantage_creative_e_brand:
+    stato: in attesa dei dati
+    piattaforma: meta
+    azione: miglioramenti_advantage_creative
+    titolo: Allineare i miglioramenti Advantage+ creative alle linee guida del brand
+    perche: >-
+      Meta può cambiare da sola le creatività (sfondi generati, testo riscritto, musica,
+      ritaglio). Alcuni clienti non li accettano: se le linee guida li vietano, vanno spenti; se
+      sono permessi e spenti, si perde una leva gratuita.
+    dati_necessari: ["Impostazioni dei miglioramenti Advantage+ per ogni annuncio attivo", "Linee guida del brand nel file cliente (brand.linee_guida)"]
+    proponi_se:
+      - {id: linee_guida, testo: "Il file cliente dice quali miglioramenti sono ammessi"}
+      - {id: diverso, testo: "Un annuncio attivo ha un miglioramento acceso che le linee guida vietano, o spento uno che permettono"}
+    non_proporre_se:
+      - {id: in_test, testo: "L'annuncio è in un test"}
+    procedura:
+      - "Elenco degli annunci con il miglioramento da cambiare, uno per riga"
+      - "Si cambia solo nella direzione delle linee guida"
+      - "Se le linee guida mancano, si chiedono al cliente prima di tutto"
+    verifica: {dopo_giorni: 14, cosa: "Gli annunci rispettano le linee guida e il costo per risultato non è peggiorato"}
+    chiedi_in_chat: >-
+      Con l'MCP di Meta leggi, per ogni annuncio attivo, quali miglioramenti Advantage+ creative
+      sono accesi. Confrontali con le linee guida del brand nel file cliente e dimmi cosa va
+      spento o acceso.
+
+  rsa_debole:
+    stato: in attesa dei dati
+    piattaforma: google
+    azione: nuovo_rsa
+    titolo: Aggiungere un annuncio adattabile dove manca o è debole
+    perche: >-
+      Un gruppo di annunci Search con un solo annuncio, o con efficacia «Scarsa», dà
+      all'algoritmo pochi testi da combinare. Gli annunci esistenti non si toccano: se ne
+      aggiunge uno nuovo, con titoli diversi davvero (angoli, non sinonimi).
+    dati_necessari: ["Annunci adattabili attivi per gruppo, con l'efficacia dell'annuncio"]
+    proponi_se:
+      - {id: pochi_annunci, testo: "Il gruppo ha meno di 2 annunci adattabili attivi, o uno con efficacia «Scarsa»"}
+      - {id: spende, testo: "Il gruppo ha speso negli ultimi 30 giorni"}
+    non_proporre_se:
+      - {id: in_test, testo: "La campagna è in un test o in apprendimento"}
+    procedura:
+      - "Claude prepara titoli e descrizioni con i limiti di caratteri e i segnaposto per i dati del cliente"
+      - "Almeno 3 angoli diversi (prezzo, servizio, garanzia...) tra i titoli"
+      - "L'advertiser lo crea in Google Ads; quelli vecchi restano"
+    verifica: {dopo_giorni: 14, cosa: "Efficacia dell'annuncio almeno «Buona» e CTR del gruppo non sceso"}
+    chiedi_in_chat: >-
+      Con l'MCP di Google Ads elenca i gruppi di annunci Search attivi con meno di 2 annunci
+      adattabili attivi o con efficacia «Scarsa», con la spesa degli ultimi 30 giorni.
+
+  landing_non_pertinente:
+    stato: in attesa dei dati
+    piattaforma: [google, meta]
+    azione: cambio_url_finale
+    titolo: Cambiare la pagina di destinazione quando non è quella giusta
+    perche: >-
+      Un annuncio su un prodotto che porta alla home o a una categoria generica fa cercare di
+      nuovo chi ha cliccato. Il post-click lo vede come clic senza conversioni. Cambiare l'URL
+      fa ripartire la valutazione dell'annuncio: decide il senior.
+    dati_necessari: ["URL finali degli annunci attivi", "Conversioni per pagina di destinazione da GA4"]
+    proponi_se:
+      - {id: post_click, testo: "La campagna è tra quelle segnalate dal post-click (clic ok, conversione bassa)"}
+      - {id: pagina_generica, testo: "L'annuncio parla di un prodotto o di un'offerta e porta a una pagina generica"}
+      - {id: pagina_migliore, testo: "Esiste una pagina più pertinente, funzionante e tracciata"}
+    non_proporre_se:
+      - {id: problema_sito, testo: "Il ticket post-click dice che il problema è il sito (modulo, velocità): prima si sistema quello"}
+    procedura:
+      - "Mostra al senior annuncio, pagina di oggi e pagina proposta"
+      - "Prima di cambiare: la pagina proposta si apre da mobile, ha il modulo o il carrello, è tracciata"
+      - "Si cambia l'URL di un annuncio alla volta"
+    verifica: {dopo_giorni: 14, cosa: "Il tasso di conversione dell'annuncio sale verso la mediana della campagna"}
+    chiedi_in_chat: >-
+      Per le campagne segnalate dal post-click leggi gli URL finali degli annunci attivi e, con
+      GA4, le conversioni per pagina di destinazione. Dimmi quali annunci portano a una pagina
+      generica e se c'è una pagina più pertinente.
+
+  proponi_esperimento:
+    stato: in attesa dei dati
+    piattaforma: [google, meta]
+    azione: esperimenti_test
+    titolo: Fare una decisione grossa come esperimento, non come modifica diretta
+    perche: >-
+      Alcune decisioni cambiano molto e non si leggono con un prima e dopo: escludere il brand
+      dalle PMax, spegnere i partner di ricerca, accorpare campagne. Con un esperimento metà
+      traffico resta com'è e il confronto è vero. Serve abbastanza volume.
+    dati_necessari: ["Volume di conversioni per campagna (c'è)", "Soglie dei test in soglie.yaml → test (ancora spente)"]
+    proponi_se:
+      - {id: decisione_grossa, testo: "C'è una proposta del senior su brand, reti o struttura"}
+      - {id: volume, testo: "La campagna ha abbastanza conversioni per un esperimento nei tempi delle soglie dei test"}
+    non_proporre_se:
+      - {id: in_test, testo: "Sulla stessa campagna c'è già un test"}
+      - {id: promo, testo: "Durante una promo: il risultato non sarebbe leggibile"}
+    procedura:
+      - "Proponi al senior l'esperimento al posto della modifica: metà traffico, durata dalle soglie"
+      - "Durante l'esperimento non si tocca niente sulla campagna (guardrail blocco_se_in_test)"
+      - "A fine esperimento il senior decide se applicarlo a tutto"
+    verifica: {dopo_giorni: 28, cosa: "L'esperimento ha un risultato leggibile e il senior ha deciso"}
+    chiedi_in_chat: >-
+      Per questa proposta del senior dimmi se la campagna ha abbastanza conversioni per un
+      esperimento Google (o un test A/B Meta) di 4 settimane con metà traffico, e come impostarlo.
 
   ticket_analytics:
     stato: confermata 2026-11-22

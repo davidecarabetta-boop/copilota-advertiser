@@ -32,3 +32,19 @@ def test_rules_page_lists_platform_rules():
     page = TestClient(app).get("/regole").text
     assert "Vincoli tecnici delle piattaforme" in page and "Fonte ufficiale" in page
     assert "https://www.facebook.com/business/help/316478108955072" in page
+
+
+def test_waiting_rules_cover_the_orphan_actions():
+    """Ogni azione di regole.yaml ha almeno una proposta che la propone (anche se aspetta i
+    dati); quelle in attesa dicono cosa manca e come fare il controllo in chat."""
+    from copilota.rules import _rules, proposals, waiting_rules
+
+    r = _rules()
+    used = {p.get("azione") for p in proposals().values()}
+    no_rule = {"conversioni_capi_offline_customer_match", "fatturazione_accessi_impostazioni_account",
+               "eliminazione"}  # vietate o fuori dal Copilota
+    assert set(r["azioni"]) - used - no_rule == set()
+    w = waiting_rules()
+    assert len(w) == 7 and all(p["dati_necessari"] and p["chiedi_in_chat"] for p in w.values())
+    assert "clienti_esistenti_prospecting" in waiting_rules("meta")
+    assert "clienti_esistenti_prospecting" not in waiting_rules("google")
