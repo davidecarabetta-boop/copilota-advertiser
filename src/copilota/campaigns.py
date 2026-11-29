@@ -39,7 +39,15 @@ def campaign_quality(source: DataSource, account: Row) -> dict | None:
     if not period:
         return None
     start, end = period[0]["date_from"], period[0]["date_to"]
-    lines = (load_client(account["client"]).get("crm") or {}).get("linee_perimetro") or []
+    crm_cfg = load_client(account["client"]).get("crm") or {}
+    lines = crm_cfg.get("linee_perimetro") or []
+    # campagne rinominate: l'UTM dei lead resta quello vecchio (ultimo segmento del nome)
+    renamed = {k.strip().lower(): v for k, v in (crm_cfg.get("utm_rinominate") or {}).items()}
+
+    def current(utm: str) -> str:
+        parts = utm.split("|")
+        new = renamed.get(parts[-1].strip().lower())
+        return "|".join(parts[:-1] + [new]) if new else utm
     by_key = {_key(c["campaign_name"]): c for c in period}
     by_id = {c["campaign_id"]: c for c in period}
 
@@ -48,7 +56,7 @@ def campaign_quality(source: DataSource, account: Row) -> dict | None:
     for r in crm:
         if r["source"] != account["platform"] or not (start <= r["date"] <= end):
             continue
-        k = _key(r["utm_campaign"])
+        k = _key(current(r["utm_campaign"]))
         camp = by_key.get(k) or by_id.get(r["utm_campaign"])
         if camp is None:  # l'UTM a volte aggiunge un suffisso al nome della campagna
             cands = [kk for kk in by_key if k.startswith(kk)]

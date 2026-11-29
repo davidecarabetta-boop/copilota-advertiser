@@ -111,3 +111,15 @@ def test_contract_kpi_does_not_judge_single_campaigns():
     # il CRM collega a un lead solo una parte delle vendite: per campagna il costo per
     # contratto esce gonfiato, quindi vale solo per la linea
     assert "cost_per_contract" not in KPI_FIELDS
+
+
+def test_renamed_campaign_utm_is_matched(monkeypatch):
+    import copilota.campaigns as cm
+
+    monkeypatch.setattr(cm, "load_client", lambda c: {
+        "crm": {"utm_rinominate": {"vecchia-campagna": "LEAD I RMK"}}})
+    src = source()
+    old = "IT | LF | AUTO I B2C | META | vecchia-campagna"
+    src.t["backend_campaign_daily"][3]["utm_campaign"] = old
+    rows = {r["campaign_id"]: r for r in cm.campaign_quality(src, ACC)["rows"]}
+    assert rows["2"]["leads"] == 250 + 80  # i lead col vecchio UTM vanno alla campagna rinominata

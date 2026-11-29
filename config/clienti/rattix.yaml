@@ -28,7 +28,7 @@ crm:
     avanzati: [In trattativa, Trattativa F&I, Confermato, Accordato, Approvato, Consegnato]
     vinti: [Consegnato, Confermato, Accordato, Approvato]   # da confermare con il cliente
   valore_vinti: prezzo_listino_sito   # non è margine
-  rinomine:                     # stessa campagna, utm cambiata nel tempo (abbinare per id)
+  rinomine:                     # stessa campagna, utm cambiata nel tempo (abbinare per id); documentazione: il codice legge utm_rinominate qui sotto
     - {google_campaign_id: "23976954425", utm_prima: auto_pronta-consegna, utm_dopo: auto_promo}
   da_chiedere: [utm_content con id annuncio, campo "mai avanzato" o data di avanzamento, export moto/noleggio/ritiro]
   # export Salesforce "Lead con prodotto e prezzo" (solo auto); fasi confermate da SearchOn il 2026-11-22
@@ -41,6 +41,8 @@ crm:
     google: [google, google+]
     meta: [fb, ig, meta, an, th, igshopping]
   linee_perimetro: [AUTO]       # l'export contiene solo auto: moto e noleggio non si giudicano
+  utm_rinominate:               # UTM vecchio (ultimo segmento) -> nome attuale della campagna
+    auto_pronta-consegna: auto_promo   # rinominata il 26/06 e il 14/09/2026 (cronologia modifiche)
   escludi:                      # Spagna fuori perimetro
     where: [rattix.es]
     utm_campaign_inizia_con: [ES_]
