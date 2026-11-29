@@ -8,6 +8,14 @@ obiettivo: vendita_con_valore
 valore_conversioni:
   profitto: [Profit]
   fatturato: [SITO]
+economia:                       # serve al pareggio (copilota.value). Stima, da confermare con il cliente
+  # «Profit» vale circa il 22,6% di «SITO» sugli stessi ordini (docs/agrieuro_analisi_completa.md):
+  # non sappiamo se è margine lordo o se toglie già spedizioni e resi.
+  margine_lordo_pct: 22.6
+  costo_spedizione_medio_pct: null
+  fee_pagamento_pct: null
+  resi_pct: null
+  confermato: false
 target:
   roas: null      # i target sono per campagna, in piattaforma
   cpa: null

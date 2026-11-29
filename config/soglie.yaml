@@ -79,6 +79,7 @@ baseline:
 valore:
   rosso_sotto_pareggio: true          # ROAS sotto il pareggio, o CPA sopra il CPA di pareggio
   giallo_entro_pareggio_piu_pct: 20   # ROAS tra pareggio e pareggio +20% (o CPA tra -20% e pareggio)
+  ordini_min: 30                      # e-commerce: ordini GA4 nel periodo sotto i quali la campagna non si giudica (copilota.value)
 
 # Spesa senza risultati: voce di briefing che propone una pausa, non un alert.
 spesa_senza_conversioni:

@@ -164,6 +164,29 @@ proposte:
       - "Se la campagna è prospecting, il budget non va spostato sul retargeting: vive del traffico che il prospecting porta"
     verifica: {dopo_giorni: 14, cosa: "La campagna rientra nei KPI dello specialist"}
 
+  campagna_sotto_pareggio:
+    stato: bozza 2026-11-29
+    azione: budget_giornaliero
+    titolo: Segnalare allo specialist una campagna e-commerce sotto il pareggio
+    perche: >-
+      Per un e-commerce il business è il margine, non il ROAS della piattaforma. Se il fatturato
+      che GA4 dà alla campagna, moltiplicato per il margine di contribuzione, non copre la spesa,
+      ogni euro speso costa più di quanto rende. GA4 conta l'ultimo clic ed è prudente: lo
+      specialist decide guardando anche quanto si attribuisce la piattaforma.
+    proponi_se:
+      - {id: margine_presente, testo: "Il file cliente ha il margine (blocco economia)"}
+      - {id: abbastanza_ordini, testo: "La campagna ha abbastanza ordini GA4 nel periodo (soglie.yaml → valore.ordini_min)"}
+      - {id: sotto_pareggio, testo: "Il ROAS sul fatturato GA4 è sotto il ROAS di pareggio"}
+      - {id: pesa, testo: "La campagna pesa almeno il 10% della spesa dell'account"}
+    non_proporre_se:
+      - {id: in_test, testo: "La campagna è in un test o in apprendimento"}
+    procedura:
+      - "Mostra la scheda allo specialist: spesa, fatturato GA4, margine stimato e quanto si attribuisce la piattaforma"
+      - "Lo specialist decide: target ROAS, budget, prodotti nel feed o niente (se la campagna porta clienti nuovi che valgono nel tempo)"
+      - "Se cambia il target: al massimo il 15% alla volta, poi 14 giorni di attesa"
+      - "Se il margine nel file cliente non è confermato, prima si conferma quello"
+    verifica: {dopo_giorni: 14, cosa: "La campagna torna sopra il pareggio o lo specialist ha scritto perché la tiene"}
+
   volume_sotto_kpi:
     stato: confermata 2026-11-22
     azione: budget_giornaliero

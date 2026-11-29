@@ -15,6 +15,7 @@ economia:                       # serve a calcolare il pareggio (soglie.yaml, bl
   costo_spedizione_medio_pct: null   # sul valore dell'ordine
   fee_pagamento_pct: null
   resi_pct: null
+  confermato: false              # true quando il cliente ha confermato i numeri
   # lead_qualificato: CPA di pareggio = valore del lead qualificato x quota lead qualificati
   valore_lead_qualificato: null
   quota_lead_qualificati_pct: null

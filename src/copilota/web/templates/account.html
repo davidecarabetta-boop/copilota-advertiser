@@ -23,7 +23,7 @@
   {% if tab in ('campagne', 'business') %}{% set q = '?account=' ~ account.account_id ~ ('&al=' ~ al if al else '') %}
   <nav class="switch" aria-label="Livello">
     <a href="/c/{{ slug }}/campagne{{ q }}" {% if tab == 'campagne' %}aria-current="page"{% endif %}><b>Adv</b><span>piattaforma contro il target</span></a>
-    <a href="/c/{{ slug }}/business{{ q }}" {% if tab == 'business' %}aria-current="page"{% endif %}><b>Business</b><span>CRM contro i KPI</span></a>
+    <a href="/c/{{ slug }}/business{{ q }}" {% if tab == 'business' %}aria-current="page"{% endif %}><b>Business</b><span>{{ 'margine contro la spesa' if account.objective == 'vendita_con_valore' else 'CRM contro i KPI' }}</span></a>
   </nav>
   {% endif %}
 </form>
@@ -100,6 +100,39 @@
   {% endif %}
 
 {# ---------- Business ---------- #}
+{% elif tab == 'business' and account.objective == 'vendita_con_valore' %}
+  {% set eco = value.economics if value else none %}
+  <p class="muted">Livello business per l'e-commerce: il margine che resta dopo la spesa, sulle vendite che GA4 dà a ogni campagna. Il ROAS della piattaforma contro il target è nella vista <a href="/c/{{ slug }}/campagne?account={{ account.account_id }}">Adv</a>.</p>
+  {% if not value %}
+  <p class="card muted">Mancano le vendite GA4 per campagna (tabella <code>ga4_campaign_sales</code>): senza, il livello business non si calcola.</p>
+  {% else %}
+  {% if not eco %}
+  <p class="note">Nel file cliente manca il margine (blocco <code>economia</code>): qui vedi spesa e fatturato, ma non se le campagne sono sopra il pareggio.</p>
+  {% else %}
+  <div class="tiles">
+    <div class="tile static"><span>ROAS di pareggio sul fatturato</span><b>{{ '%.2f' % eco.breakeven_roas }}</b><span class="subtle">margine di contribuzione {{ '%.1f' % eco.contribution_pct }}%{% if not eco.confirmed %} · stima da confermare{% endif %}</span></div>
+    <div class="tile static"><span>Margine meno spesa</span><b>{{ eur(value.contribution) }}</b><span class="subtle">dal {{ value['from'].strftime('%d/%m') }} al {{ value['to'].strftime('%d/%m') }}, vendite GA4</span></div>
+    <div class="tile static"><span>Spesa · fatturato GA4</span><b>{{ eur(value.spend) }}</b><span class="subtle">{{ eur(value.revenue) }} di fatturato</span></div>
+  </div>
+  {% if eco.missing %}<p class="note">Il margine non toglie ancora {{ eco.missing | map('replace', '_pct', '') | map('replace', '_', ' ') | join(', ') }}: il pareggio vero è più alto di così.</p>{% endif %}
+  {% endif %}
+  <h2 class="section-title">Campagne contro il pareggio</h2>
+  <p class="muted">GA4 conta l'ultimo clic non diretto: dà alle campagne meno ordini di quanti se ne attribuisce la piattaforma. È il conto prudente. La colonna «Piattaforma / GA4» dice quanto più fatturato si attribuisce Google Ads; quanto ne porti davvero lo dice solo un test di incrementalità.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Campagna</th><th>Stato</th><th class="num">Spesa</th><th class="num">Ordini GA4</th><th class="num">Fatturato GA4</th><th class="num">ROAS GA4</th>{% if eco %}<th class="num">Margine meno spesa</th>{% endif %}<th class="num">Piattaforma / GA4</th></tr></thead>
+    <tbody>{% for r in value.rows %}<tr>
+      <td>{{ r.name }}{% if r.basis %}<br><small class="muted">offre sul {{ 'margine' if r.basis == 'profitto' else 'fatturato' }}</small>{% endif %}</td>
+      <td>{% if r.state == 'sotto' %}<span class="badge critico">sotto pareggio</span>{% elif r.state == 'vicino' %}<span class="badge attenzione">vicino al pareggio</span>{% elif r.state == 'sopra' %}<span class="badge ok">sopra pareggio</span>{% elif r.state == 'pochi_ordini' %}<span class="badge">pochi ordini</span>{% endif %}</td>
+      <td class="num">{{ eur(r.spend) }}<br><small class="muted">{{ r.share_pct }}%</small></td>
+      <td class="num">{{ '{:,.0f}'.format(r.orders).replace(',', '.') }}</td>
+      <td class="num">{{ eur(r.revenue) }}</td>
+      <td class="num">{{ '%.2f' % r.roas }}</td>
+      {% if eco %}<td class="num">{{ eur(r.contribution) }}</td>{% endif %}
+      <td class="num">{{ ('%.1f×' % r.platform_vs_ga4) if r.platform_vs_ga4 else '—' }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+
 {% elif tab == 'business' %}
   <p class="muted">Livello business: le campagne giudicate sui lead del CRM contro i KPI dello specialist. Il costo per conversione della piattaforma è nella vista <a href="/c/{{ slug }}/campagne?account={{ account.account_id }}">Adv</a>.</p>
   {% if kpi %}
