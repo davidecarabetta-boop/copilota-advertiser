@@ -46,7 +46,7 @@
   <p class="muted">Livello adv: costo per conversione della piattaforma contro il target (Ads Guardian, piattaforma o KPI dello specialist). La qualità dei lead dal CRM è nella vista <a href="/c/{{ slug }}/business?account={{ account.account_id }}">Business</a>.</p>
 
   {% if funnel and funnel.groups %}
-  <h2 class="section-title">Per fase del funnel</h2>
+  <h2 class="section-title" id="funnel">Per fase del funnel</h2>
   <p class="muted">Ogni fase fa un lavoro diverso e si giudica su metriche diverse: confronta le campagne solo con quelle della stessa fase. La fase viene dal nome, confermato da obiettivo, tipo e strategia{% if funnel.period %}; dati dal {{ funnel.period[0].strftime('%d/%m') }} al {{ funnel.period[1].strftime('%d/%m') }}{% endif %}.</p>
   <div class="list">
     {% for g in funnel.groups %}
