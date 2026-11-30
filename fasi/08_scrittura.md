@@ -1,15 +1,15 @@
-# Fase 08 – Scrittura tramite MCP ufficiali, con guardrail negli hook
+# Fase 08 – Scrittura: Google con le API e l'esecutore, Meta con l'MCP ufficiale e gli hook
 
 ## Obiettivo
-Permettere agli advertiser di eseguire dalla chat le modifiche consentite usando gli MCP ufficiali Google Ads e Meta Ads, con le regole di `config/regole.yaml` applicate da **hook `PreToolUse` di Claude Code** che l'utente non può togliere.
+Permettere di applicare le modifiche approvate nel registro, sempre con una persona che conferma: **su Google Ads con le API** e l'esecutore stretto (sezione qui sotto), **su Meta con l'MCP ufficiale** e le regole di `config/regole.yaml` applicate da **hook `PreToolUse` di Claude Code** che l'utente non può togliere. Il connettore MCP ufficiale di Google non si usa.
 
 ## Prerequisiti
 - Fasi 05 e 07 stabili da almeno 1 mese.
-- In `regole.yaml → strumenti_mcp` ogni strumento dei due MCP è classificato: `lettura`, oppure `scrittura` con l'azione a cui corrisponde.
+- In `regole.yaml → strumenti_mcp` ogni strumento dell'MCP di Meta (e, finché è collegato nel prototipo, di quello di Google) è classificato: `lettura`, oppure `scrittura` con l'azione a cui corrisponde.
 - Possibilità di distribuire **impostazioni gestite** (managed settings) di Claude Code ai PC degli advertiser.
 
-## Google Ads: esecutore stretto sulle API (decisione 2026-11-29)
-Il connettore ufficiale Google Ads v0.0.6 scrive solo asset in libreria, video ed etichette: non cambia budget, target né stato delle campagne. Per Google le voci approvate si applicano con `src/copilota/executor.py` sulle API di Google Ads. Su Meta resta l'MCP ufficiale con gli hook qui sotto.
+## Google Ads: solo API, con un esecutore stretto (decisioni 2026-11-29 e 2026-11-30)
+Il connettore ufficiale Google Ads v0.0.6 scrive solo asset in libreria, video ed etichette: non cambia budget, target né stato delle campagne. Il 30/11 si è deciso di non usarlo affatto: **per Google si usano solo le API**, per leggere e per modificare, così c'è un solo collegamento da controllare. Le voci approvate si applicano con `src/copilota/executor.py`. Si parte da budget, CPA target e stato; negative, nuovi RSA, esclusioni e asset si aggiungono all'esecutore una alla volta, ciascuna dopo un mese di prove a vuoto senza errori. Nel frattempo il tool prepara il testo per Google Ads Editor. Su Meta resta l'MCP ufficiale con gli hook qui sotto.
 
 **Human in the loop sempre, non configurabile** (`regole.yaml → esecuzione`; se qualcuno prova ad allentarlo, l'esecutore si ferma):
 1. **Due passi separati.** *Prepara*: controlli, rilettura del valore su Google, prova a vuoto con `validate_only`, anteprima che scade dopo 15 minuti. Non cambia niente; lo può chiedere anche Claude. *Conferma*: solo una persona, dal pulsante dell'app, in una pagina a parte.
@@ -44,7 +44,7 @@ Tre difese, una sopra l'altra:
 3. **Hook**: in lettura blocca tutto ciò che non è classificato come lettura (fail closed, anche se `regole.yaml` non si legge); in applicazione controlla che la chiamata coincida con la voce (account, oggetto, azione, valore) e applica le regole qui sotto.
 
 ## Perimetro di sicurezza
-- Gli hook funzionano **solo in Claude Code**. Per gli advertiser i connettori Google Ads e Meta Ads in scrittura non vanno abilitati su claude.ai web o desktop chat, dove gli hook non esistono.
+- Gli hook funzionano **solo in Claude Code**. Per gli advertiser il connettore Meta Ads in scrittura (e quello Google, che non si usa) non vanno abilitati su claude.ai web o desktop chat, dove gli hook non esistono.
 - Le impostazioni gestite contengono: gli hook, le regole `deny` sugli strumenti vietati e il divieto di disattivare gli hook.
 - Ogni strumento **non classificato** in `strumenti_mcp` è bloccato in entrambe le modalità (nuovi strumenti aggiunti dalle piattaforme compresi).
 - Gli hook leggono `regole.yaml`: il Python che li esegue deve avere PyYAML.
@@ -75,7 +75,7 @@ Scrive in `change_log`: utente, account, strumento, argomenti, valore prima (let
 Un test automatico per ogni regola di `regole.yaml` che dimostra il blocco, più un test per uno strumento non mappato.
 
 ## Rilascio graduale
-1. Solo livello `puoi_farlo`, solo account pilota, solo Meta o solo Google (quello con l'MCP più completo).
+1. Google con l'esecutore: budget e pausa su un solo account pilota. Poi Meta con l'MCP, solo livello `puoi_farlo`, sullo stesso account.
 2. Coda di approvazione per il senior.
 3. Estensione a tutti gli account.
 
