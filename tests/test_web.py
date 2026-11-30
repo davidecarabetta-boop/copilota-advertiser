@@ -134,15 +134,12 @@ def test_register_actions(client):
     url = "/a/demo/1000000001/registro/T-1"
     r = c.post(url, data={"action": "approva"}, follow_redirects=False)  # senza nome: si entra
     assert r.headers["location"].startswith("/entra")
-    c.post("/entra", data={"name": "Anna", "role": "advertiser", "back": "/oggi"})
+    c.post("/entra", data={"name": "Anna", "role": "specialist", "back": "/oggi"})
     r = c.post(url, data={"action": "applicata"})  # non ancora approvata
     assert "non si pu" in r.text and register.read(folder)[1]["status"] == "proposta"
-    r = c.post(url, data={"action": "approva"})  # la decide lo specialist
-    assert "la decide Specialist" in r.text and register.read(folder)[1]["status"] == "proposta"
-    c.post("/entra", data={"name": "Sara", "role": "specialist", "back": "/oggi"})
     c.post(url, data={"action": "approva", "note": "ok specialist"})
     e1 = register.read(folder)[1]
-    assert e1["status"] == "approvata" and e1["decided_by"] == "Sara" and "(Sara)" in e1["note"]
+    assert e1["status"] == "approvata" and e1["decided_by"] == "Anna" and "(Anna)" in e1["note"]
     c.post("/a/demo/1000000001/registro/T-2", data={"action": "fatta"})
     assert register.read(folder)[2]["status"] == "applicata"
     page = c.get("/c/demo").text  # applicata: ora è tra le cose da non toccare
@@ -170,7 +167,7 @@ def test_outcome_shown_when_check_is_due(client):
     assert re.search(r'name="result"[^>]*value="(Ha funzionato|Peggiorato|Nessun effetto|'
                      r'Non giudicabile)\. Conversioni', page_)
     # chiusa la verifica, l'esito resta tra gli "Esiti delle modifiche"
-    c.post("/entra", data={"name": "Anna", "role": "advertiser"})
+    c.post("/entra", data={"name": "Anna", "role": "specialist"})
     c.post("/a/demo/1000000001/registro/E-1", data={"action": "verificata", "result": "ok"})
     page_ = c.get("/c/demo").text
     assert 'data-group="esito"' in page_ and "Esito calcolato" in page_

@@ -19,9 +19,16 @@ import yaml
 from copilota.config import CONFIG_DIR
 
 COOKIE = "copilota_utente"
-# nel registro chi decide è scritto per nome del ruolo (Advertiser, Specialist, Senior)
-LEVEL_OF_DECIDER = {"advertiser": "puoi_farlo", "specialist": "decide_specialist",
-                    "senior": "serve_senior", "": "puoi_farlo"}
+# Nel registro chi decide è scritto per nome del ruolo (Specialist, Senior). Vuoto = livello
+# «puoi farlo»: nessuna approvazione, lo specialist la fa e basta. «Advertiser» è il valore
+# delle voci scritte prima del 30/11/2026 (l'advertiser era un ruolo a parte): vale come vuoto.
+LEVEL_OF_DECIDER = {"specialist": "decide_specialist", "senior": "serve_senior",
+                    "": "puoi_farlo", "advertiser": "puoi_farlo"}
+
+
+def needs_approval(decides: str) -> bool:
+    """La voce del registro aspetta l'ok di qualcuno prima di essere applicata?"""
+    return LEVEL_OF_DECIDER.get((decides or "").strip().lower()) != "puoi_farlo"
 
 
 @lru_cache(maxsize=1)

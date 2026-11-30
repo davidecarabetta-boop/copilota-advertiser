@@ -1,15 +1,15 @@
 # Fonte unica delle regole di modifica.
 # Letta da interfaccia, MCP e skill. I valori numerici sono una proposta da validare.
 # livelli: puoi_farlo | decide_specialist | serve_senior | vietato
-# ruoli: l'advertiser esegue; lo specialist decide KPI (per piattaforma e linea) e budget;
-#        il senior approva le modifiche delicate (struttura, strategia, esclusioni).
+# ruoli (decisione 2026-11-30): due soli ruoli. Lo specialist è l'advertiser: lavora sugli
+#        account, applica le proposte e decide KPI (per piattaforma e linea), budget e target
+#        nei limiti; il senior approva le modifiche delicate (struttura, strategia, esclusioni).
 
 # Chi può decidere cosa (fase 06). Nell'app ogni azione del registro porta il nome di chi la fa;
 # approvare o scartare una voce richiede un ruolo che arrivi al livello di chi decide.
 # Accesso: oggi si sceglie il nome in locale (nessuna password, solo prototipo); in hosting
 # Google Workspace SSO (decisione 2026-11-22) e il ruolo letto da data/utenti.yaml.
 ruoli:
-  advertiser: {nome: Advertiser, decide: [puoi_farlo]}
   specialist: {nome: Specialist, decide: [puoi_farlo, decide_specialist]}
   senior:     {nome: Senior, decide: [puoi_farlo, decide_specialist, serve_senior]}
 
@@ -27,7 +27,7 @@ guardrail:
   blocco_se_in_apprendimento: true       # eccezione: pausa d'emergenza approvata dal senior
   blocco_se_in_test: true                # nessuna modifica agli oggetti coinvolti in un test in corso
   blocco_chiusura_anticipata_test: true
-  valori_liberi_advertiser: false        # l'advertiser conferma o scarta le proposte, non digita valori
+  valori_liberi_specialist: false        # lo specialist conferma o scarta le proposte, non digita valori
   anteprima_obbligatoria: true           # confronto prima / dopo prima di ogni scrittura
   conferma_doppia_reset_apprendimento_meta: true
   annulla_entro_giorni: 7
@@ -73,7 +73,7 @@ azioni:
 
   budget_giornaliero:
     piattaforme: [google, meta]
-    livello: decide_specialist          # l'importo lo decide lo specialist, l'advertiser lo applica
+    livello: decide_specialist          # l'importo lo decide e lo applica lo specialist, nei limiti
     variazione_max_pct: 20
     raffreddamento_giorni: 7
     oltre_limite: serve_senior

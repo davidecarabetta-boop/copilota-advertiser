@@ -3,8 +3,8 @@
 L'advertiser scrive cosa vorrebbe fare (data/<cliente>/briefs/<id>.yaml). Il Copilota lo
 confronta con la scheda cliente, le regole di lavoro e lo stato degli account, e per ogni
 richiesta dice: si fa così / si fa ma diversamente / non ora / sconsigliata, con il perché.
-Poi propone la pipeline: passi in ordine, ognuno con chi lo esegue (Claude, Advertiser,
-Specialist, Senior), chi decide, da cosa dipende, da quando si può fare e quando si verifica.
+Poi propone la pipeline: passi in ordine, ognuno con chi lo esegue (Claude, Specialist,
+Senior), chi decide, da cosa dipende, da quando si può fare e quando si verifica.
 La pipeline si scrive nel registro solo quando qualcuno la conferma.
 """
 
@@ -230,12 +230,12 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
         "prep_google", title=(mat.get("google") or {}).get("titolo", f"Testi {name} per "
                                                                     "Google"),
         why="Testi pronti prima dell'offerta, con i segnaposto da completare.",
-        executor="Claude", decides="Advertiser", kind="preparazione", platform="google",
+        executor="Claude", decides="", kind="preparazione", platform="google",
         prepared=bool(mat.get("google"))) if "google" in platforms else None
     prep_meta = steps.add(
         "prep_meta", title=(mat.get("meta") or {}).get("titolo", "Brief creativo per Meta"),
         why="Tre messaggi e due formati, da passare a chi fa le creatività.",
-        executor="Claude", decides="Advertiser", kind="preparazione", platform="meta",
+        executor="Claude", decides="", kind="preparazione", platform="meta",
         prepared=bool(mat.get("meta"))) if "meta" in platforms else None
 
     # ---------- Le richieste ----------
@@ -298,7 +298,7 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
                       f"«{host['campaign_name'].split('|')[-1]}»",
                       why="Testi e immagini dal passo di Claude, offerta dal cliente.",
                       expected="Più impressioni sulle ricerche di offerta, nella campagna che "
-                      "ha già i dati.", executor="Advertiser", decides="Advertiser",
+                      "ha già i dati.", executor="Specialist", decides="",
                       platform="google", campaigns=[host], depends=deps, start=start,
                       check_after_days=rq["verifica_dopo_giorni"])
             promo_campaigns.append(host)
@@ -334,14 +334,14 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
                 platform=p, campaigns=[s])
             budget_mod = steps.add(
                 "budget_set", title=f"Porta «{cname}» a {_eur(cur + step_eur)} al giorno",
-                why="Decisione dello specialist.", executor="Advertiser",
-                decides="Advertiser", platform=p, campaigns=[s], depends=[dec], start=start,
+                why="Decisione dello specialist.", executor="Specialist",
+                decides="", platform=p, campaigns=[s], depends=[dec], start=start,
                 check_after_days=rq["verifica_dopo_giorni"])
             if prep_google and promo:
                 steps.add("promo_ext", title=f"Aggiungi l'estensione promozione {name} a "
                           f"«{cname}»", why="Testo dal passo di Claude; date "
                           f"{start:%d/%m}–{end:%d/%m}.",
-                          executor="Advertiser", decides="Advertiser", platform=p,
+                          executor="Specialist", decides="", platform=p,
                           campaigns=[s], depends=[prep_google], start=start)
             steps.add("budget_check", title=f"Primi giorni di «{cname}»: secondo passo di "
                       f"budget?", why=f"Se il costo per conversione regge, altro "
@@ -384,7 +384,7 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
                       why="Nella campagna lead che rende di più, senza aprirne una nuova.",
                       expected=("Lead dalla promo da subito" if promo else "Lead dalle "
                                 "creatività nuove") + ", senza ripartire da zero.",
-                      executor="Advertiser", decides="Advertiser", platform="meta",
+                      executor="Specialist", decides="", platform="meta",
                       campaigns=[best], depends=[prep_meta] if prep_meta else [],
                       start=start, check_after_days=rq["verifica_dopo_giorni"])
             extra = (brief.get("budget_extra") or {}).get("meta")
@@ -428,7 +428,7 @@ def check(source: DataSource, brief: dict, today: date) -> dict:
     if promo and budget_mod:
         steps.add("budget_back", title="Fine promo: budget di partenza e via l'estensione "
                   "promozione", why="La promo finisce il " + f"{end:%d/%m}.",
-                  executor="Advertiser", decides="Advertiser", platform="google",
+                  executor="Specialist", decides="", platform="google",
                   campaigns=[ctx.snap_by_name(r["campagna"]) for r in brief["richieste"]
                              if r["tipo"] == "budget_su"],
                   depends=[budget_mod], start=end + timedelta(days=1))

@@ -1,6 +1,6 @@
 # Le regole del Copilota
 
-*Generato da `scripts/regole_doc.py` il 29/11/2026 da `config/regole.yaml`, `config/soglie.yaml` e `config/diagnosi.yaml`. Non modificarlo a mano: si cambiano quei file e si rigenera.*
+*Generato da `scripts/regole_doc.py` il 30/11/2026 da `config/regole.yaml`, `config/soglie.yaml` e `config/diagnosi.yaml`. Non modificarlo a mano: si cambiano quei file e si rigenera.*
 
 I numeri sono valori di partenza da calibrare sui clienti pilota, salvo i vincoli ufficiali delle piattaforme (sezione 6). Le soglie si possono cambiare per cliente in `config/clienti/<cliente>.yaml`.
 
@@ -16,7 +16,7 @@ I numeri sono valori di partenza da calibrare sui clienti pilota, salvo i vincol
 | `blocco_se_in_apprendimento` | Nessuna modifica a campagne o ad set in apprendimento. Eccezione: pausa d'emergenza approvata dal senior. |
 | `blocco_se_in_test` | Nessuna modifica agli oggetti coinvolti in un test in corso. |
 | `blocco_chiusura_anticipata_test` | Un test non si chiude prima della fine prevista. |
-| `valori_liberi_advertiser` | L'advertiser conferma o scarta le proposte: non digita valori suoi. |
+| `valori_liberi_specialist` | Lo specialist conferma o scarta le proposte: non digita valori suoi. |
 | `anteprima_obbligatoria` | Prima di ogni modifica si vede il confronto prima / dopo. |
 | `conferma_doppia_reset_apprendimento_meta` | Su Meta, se la modifica può far ripartire l'apprendimento, serve una seconda conferma. |
 | `annulla_entro_giorni` | Ogni modifica si può annullare entro 7 giorni. |

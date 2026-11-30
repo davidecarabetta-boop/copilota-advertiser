@@ -17,6 +17,7 @@ Tipi: budget_daily, target_cpa, status (to: "Enabled" | "Paused"), altro (solo t
 
 import json
 
+from copilota import roles
 from copilota.data import Row
 
 EDITOR_COLUMNS = {"budget_daily": "Budget", "target_cpa": "Target CPA",
@@ -36,13 +37,14 @@ def changes(e: Row) -> list[dict]:
 
 
 def is_ready(e: Row) -> tuple[bool, str]:
-    """(pronta, motivo). Pronta se è una modifica aperta che l'advertiser decide da solo o che
+    """(pronta, motivo). Pronta se è una modifica aperta che lo specialist fa da solo o che
     chi decide ha già approvato."""
     if e["kind"] != "modifica" or e["status"] not in READY_STATUSES:
         return False, ""
     if e.get("waits"):
         return False, "I pulsanti per applicarla compaiono quando sono chiusi i passi da cui dipende."
-    if e["status"] == "approvata" or e["decides"] == "Advertiser":
+    approved = e["status"] == "approvata"
+    if approved or not roles.needs_approval(e["decides"]):
         return True, ""
     return False, f"I pulsanti per applicarla compaiono dopo l'ok di {e['decides'] or 'chi decide'}."
 
@@ -94,7 +96,8 @@ def mcp_prompt(e: Row, client: str, account_name: str) -> str:
         lines.append(f"Campagne: {e['campaign_name']} (id {e['campaign_id'].replace('|', ', ')}).")
         if e.get("expected"):
             lines.append(f"Risultato atteso: {e['expected']}")
-    lines += [f"Decide: {e['decides']} · stato nel registro: {e['status']}.",
+    who = e["decides"] if roles.needs_approval(e["decides"]) else "Specialist (puoi farlo)"
+    lines += [f"Decide: {who} · stato nel registro: {e['status']}.",
               f"Perché: {e['why']}",
               "",
               "Procedura (regole del Copilota):",

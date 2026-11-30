@@ -239,7 +239,7 @@ ul.conds li.ok{color:var(--ok)} ul.conds li.no{color:var(--crit)} ul.conds li.un
       </select>
     </form>
     {% endif %}
-    {% set full_menu = user and user.role in ('specialist', 'senior') %}
+    {% set full_menu = user and user.role == 'senior' %}
     {% if slug %}
     {% set acc_q = ('?account=' ~ nav_account) if nav_account else '' %}
     <nav class="nav" aria-label="Il mio lavoro">

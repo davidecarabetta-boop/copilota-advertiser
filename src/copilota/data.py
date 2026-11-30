@@ -120,7 +120,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "check_after_days": _opt(int), "until": _opt(date.fromisoformat),
         "baseline": str, "result": str, "note": str,
         # pipeline di un brief: id del brief, ordine, passi da cui dipende (id separati da |),
-        # chi esegue (Claude | Advertiser | Specialist | Senior), da quando si può fare
+        # chi esegue (Claude | Specialist | Senior), da quando si può fare
         "pipeline": str, "step": _opt(int), "depends": str, "executor": str,
         "start": _opt(date.fromisoformat),
         # modifica strutturata per Editor e per il prompt MCP (JSON, vedi copilota.apply)

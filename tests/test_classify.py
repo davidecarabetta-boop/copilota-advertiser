@@ -39,14 +39,14 @@ def test_free_naming_client_uses_objective_only():
     assert (x.funnel, x.source, x.problems) == ("UF", "obiettivo", [])
 
 
-def test_menu_is_short_for_advertiser_and_full_for_senior(tmp_path):
+def test_menu_is_short_for_specialist_and_full_for_senior(tmp_path):
     from copilota.web.app import app
 
     shutil.copytree(SAMPLE_DIR, tmp_path / "demo")
     app.state.data_root = tmp_path
     try:
         cl = TestClient(app)
-        cl.post("/entra", data={"name": "Anna", "role": "advertiser"})
+        cl.post("/entra", data={"name": "Anna", "role": "specialist"})
         page = cl.get("/c/demo").text
         assert "Campagne · Adv" in page and "Da fare" in page
         assert "Scheda cliente" not in page and 'aria-label="Configurazione"' not in page

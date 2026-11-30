@@ -74,7 +74,7 @@ def test_brief_check_applies_the_rules(folder):
     decision = next(s for t, s in steps.items() if t.startswith("Budget"))
     set_budget = next(s for t, s in steps.items() if t.startswith("Porta"))
     assert decision["kind"] == "decisione" and decision["decides"] == "Specialist"
-    assert set_budget["depends"] == decision["id"] and set_budget["executor"] == "Advertiser"
+    assert set_budget["depends"] == decision["id"] and set_budget["executor"] == "Specialist"
     prep = next(s for s in r["steps"] if s["kind"] == "preparazione")
     assert prep["status"] == "applicata"  # Claude l'ha già preparato
     ag = next(s for t, s in steps.items() if t.startswith("Aggiungi l'asset group"))

@@ -197,7 +197,7 @@ def _entry(e: dict, log: list, today: date) -> dict:
         actions = [a for a in actions if a in ("verificata", "scarta")]
     elif kind == "preparazione":
         actions = []  # la prepara Claude
-    elif e["decides"] == "Advertiser":  # la fa e decide l'advertiser: niente "approva"
+    elif not roles.needs_approval(e["decides"]):  # «puoi farlo»: niente "approva"
         actions = [a for a in actions if a not in ("approva",)
                    and not (a == "verificata" and e["status"] == "proposta")]
     else:
@@ -245,7 +245,7 @@ def _todo(plan, status: list, log: list, today: date, all_log: list | None = Non
             return "Tu"
         if e["executor"] == "Claude":
             return "Claude"
-        if e["decides"] == "Advertiser":
+        if not roles.needs_approval(e["decides"]):
             return "Tu"
         return e["decides"]
 

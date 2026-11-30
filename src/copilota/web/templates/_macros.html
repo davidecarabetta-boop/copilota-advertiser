@@ -78,7 +78,7 @@
   {% set sl = s or slug %}
   {% set ACT = {'approva': 'Approva', 'scarta': 'Scarta', 'applicata': "L'ho applicata", 'fatta': "Fatto", 'verificata': 'Chiudi con il risultato'} %}
   {% set days = e.days %}
-  <div class="top"><span class="badge {{ sev }}">{{ sev_label(sev) }}</span><span>{% if e.pipeline %}{{ e.pipeline }} · passo {{ e.step }} · {% endif %}{% if e.executor %}Esegue: {{ e.executor }} · {% endif %}Decide: {{ e.decides }} · {{ e.label }}</span></div>
+  <div class="top"><span class="badge {{ sev }}">{{ sev_label(sev) }}</span><span>{% if e.pipeline %}{{ e.pipeline }} · passo {{ e.step }} · {% endif %}{% if e.executor %}Esegue: {{ 'Specialist' if e.executor == 'Advertiser' else e.executor }} · {% endif %}Decide: {{ 'Specialist (puoi farlo)' if e.decides in ('', 'Advertiser') else e.decides }} · {{ e.label }}</span></div>
   <h2>{{ e.title }}</h2>
   <p class="crumb">{{ crumb }} <span class="mono">{{ e.campaign_id | replace('|', ' · ') }}</span></p>
   {% if e.waits %}<p class="note">Aspetta {{ 'il passo' if e.waits | length == 1 else 'i passi' }}: {% for w in e.waits %}{{ w.step or '' }} «{{ w.title }}»{{ '; ' if not loop.last }}{% endfor %}.</p>

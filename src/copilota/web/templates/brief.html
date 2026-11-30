@@ -69,7 +69,7 @@
     <td class="num">{{ s.step }}</td>
     <td><span class="tag">{{ KIND.get(s.kind, s.kind) }}</span> {{ s.title }}<br><span class="subtle">{{ s.why }}</span></td>
     <td>{{ s.executor or '—' }}</td>
-    <td>{{ s.decides }}</td>
+    <td>{{ 'Specialist (puoi farlo)' if s.decides in ('', 'Advertiser') else s.decides }}</td>
     <td>{% if s.kind == 'da_non_toccare' %}{{ s.start.strftime('%d/%m') if s.start else 'subito' }} → {{ s.until.strftime('%d/%m') }}{% else %}{{ s.start.strftime('%d/%m') if s.start else 'subito' }}{% endif %}</td>
     <td>{% for d in s.deps %}<span class="tag" title="{{ d.title }}">{{ d.step }}{{ ' ✓' if d.done }}</span> {% else %}—{% endfor %}</td>
     <td>{% if not created %}<span class="badge">proposto</span>{% elif s.done %}<span class="badge ok">fatto</span>{% elif s.status == 'scartata' %}<span class="badge">scartato</span>{% else %}<span class="badge attenzione">{{ s.label if s.label is defined else s.status }}</span>{% endif %}</td>

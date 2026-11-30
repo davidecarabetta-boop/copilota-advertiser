@@ -63,7 +63,7 @@ def main() -> None:
         "blocco_se_in_apprendimento": "Nessuna modifica a campagne o ad set in apprendimento. Eccezione: pausa d'emergenza approvata dal senior.",
         "blocco_se_in_test": "Nessuna modifica agli oggetti coinvolti in un test in corso.",
         "blocco_chiusura_anticipata_test": "Un test non si chiude prima della fine prevista.",
-        "valori_liberi_advertiser": "L'advertiser conferma o scarta le proposte: non digita valori suoi.",
+        "valori_liberi_specialist": "Lo specialist conferma o scarta le proposte: non digita valori suoi.",
         "anteprima_obbligatoria": "Prima di ogni modifica si vede il confronto prima / dopo.",
         "conferma_doppia_reset_apprendimento_meta": "Su Meta, se la modifica può far ripartire l'apprendimento, serve una seconda conferma.",
         "annulla_entro_giorni": "Ogni modifica si può annullare entro {v} giorni.",
@@ -83,7 +83,7 @@ def main() -> None:
     w("| Nome | Come funziona |")
     w("|---|---|")
     for k, v in g.items():
-        if v is False and k != "valori_liberi_advertiser":
+        if v is False and k != "valori_liberi_specialist":
             continue
         w(f"| `{k}` | {testi[k].format(v=v) if k in testi and '{v}' in testi[k] else testi.get(k, str(v))} |")
     w("")

@@ -17,7 +17,6 @@ from copilota.roles import User
 NOW = datetime(2026, 11, 29, 10, 0)
 CTX = executor.Context(today=NOW.date())
 SPEC = User("Sara", "specialist")
-ADV = User("Anna", "advertiser")
 SEN = User("Marco", "senior")
 
 
@@ -46,7 +45,7 @@ def entry(eid="X-1", to=180, frm=150, typ="budget_daily", status="approvata",
             "expected": "", "decides": decides, "status": status, "decided": date(2026, 11, 28),
             "applied": applied, "check_after_days": 7, "until": None, "baseline": "",
             "result": "", "note": "", "pipeline": "", "step": None, "depends": "",
-            "executor": "Advertiser", "start": None, "change": json.dumps(ch),
+            "executor": "Specialist", "start": None, "change": json.dumps(ch),
             "decided_by": decided_by}
 
 
@@ -142,7 +141,7 @@ def test_confirm_refuses_anything_but_the_app(folder, writing_on):
     p = prepared(folder, gw)
     for via in ("mcp", "claude", "script", ""):
         with pytest.raises(executor.Refused, match="solo dal pulsante dell'app"):
-            executor.confirm(folder, p["id"], ADV, "180", gw, NOW, CTX, via=via,
+            executor.confirm(folder, p["id"], SEN, "180", gw, NOW, CTX, via=via,
                              reauthenticated=True)
     with pytest.raises(executor.Refused, match="entrare con il proprio nome"):
         executor.confirm(folder, p["id"], None, "180", gw, NOW, CTX, via="app",
@@ -157,9 +156,6 @@ def test_four_eyes_typed_value_and_role(folder, writing_on):
         executor.confirm(folder, p["id"], SPEC, "180", gw, NOW, CTX, "app", True)
     with pytest.raises(executor.Refused, match="riscrivi il valore nuovo"):
         executor.confirm(folder, p["id"], SEN, "18", gw, NOW, CTX, "app", True)
-    with pytest.raises(executor.Refused, match="tu sei advertiser"):
-        # decide lo specialist: un advertiser non arriva a quel livello
-        executor.confirm(folder, p["id"], ADV, "180", gw, NOW, CTX, "app", True)
     assert gw.real_writes == []
 
 
@@ -253,3 +249,13 @@ def test_hook_blocks_claude_from_confirming():
     assert not h.blocked("Bash", {"command": "python -m pytest -q"})
     assert not h.blocked("Edit", {"file_path": "C:/repo/src/copilota/executor.py",
                                   "old_string": "executor.confirm", "new_string": "x"})
+
+
+def test_only_specialist_and_senior_roles():
+    from copilota import roles
+
+    assert set(roles.roles()) == {"specialist", "senior"}
+    # voci scritte prima del 30/11 con «Advertiser»: valgono come «puoi farlo»
+    assert not roles.needs_approval("Advertiser") and not roles.needs_approval("")
+    assert roles.needs_approval("Specialist") and roles.needs_approval("Senior")
+    assert roles.decode(roles.encode(User("Anna", "advertiser")), Path("/non/esiste")) is None
