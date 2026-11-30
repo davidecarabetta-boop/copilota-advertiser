@@ -30,13 +30,28 @@ Per il traffico a pagamento, separato per piattaforma, campagna e dispositivo:
 - **Lead gen**: abbandono del modulo per campo, se tracciato.
 - **Cambiamenti**: calo improvviso del tasso di conversione con CTR stabile → verificare rilasci del sito, checkout, metodi di pagamento, consenso.
 
+## 4. Comportamento sulla pagina (Microsoft Clarity)
+GA4 dice **dove** si perdono gli utenti, Clarity aiuta a capire **perché**. Solo metriche aggregate per landing page, dispositivo e campagna del traffico a pagamento (soglie in `soglie.yaml → post_click.clarity`, confronto con la mediana dell'account):
+- **Quick back** (ritorno immediato alla pagina precedente): indizio di incoerenza annuncio ↔ landing. Rafforza il quadrante CTR alto / conversione bassa.
+- **Rage click e dead click**: elementi rotti o che sembrano cliccabili e non lo sono (bottoni, filtri, campi del modulo).
+- **Profondità di scroll**: offerta o call to action troppo in basso, soprattutto su mobile.
+- **Errori JavaScript**: pagina o modulo rotti; prima cosa da guardare con un calo improvviso di conversione e CTR stabile.
+- **Tempo di coinvolgimento**: conferma o smentisce l'uscita immediata vista in GA4.
+
+Come si usa:
+- Metriche Clarity anomale + conversione bassa → il problema è la pagina (ticket al team sito).
+- Metriche Clarity nella norma + conversione bassa → più probabile pubblico o offerta (campagne).
+- Nel ticket: il numero ("il 18% delle sessioni a pagamento su mobile fa rage click su Aggiungi al carrello") e, se Clarity è collegato a GA4, il link alle registrazioni filtrate. Le registrazioni non si scaricano.
+
+Se il cliente non ha Clarity, la sezione si salta senza bloccare il resto del modulo.
+
 ## Output
 - Righe in `findings_daily` con `module = post_click`.
 - Nel briefing: attività di tipo **"Non toccare le campagne: il problema è sul sito"**, con il ticket precompilato per il team sito/CRO (pagina, step del funnel, numeri, confronto, screenshot della pagina).
 - Proposte all'advertiser solo quando l'azione è sua: cambiare URL finale verso una pagina più pertinente (`cambio_url_finale`, serve il senior), allineare il testo dell'annuncio all'offerta reale.
 
 ## Dati necessari (aggiunti alla fase 01)
-Export GA4 in BigQuery del cliente, URL finali e testi degli annunci, crawl leggero delle landing page (testo + screenshot), CrUX/PageSpeed API, feed prodotti.
+Export GA4 in BigQuery del cliente, URL finali e testi degli annunci, crawl leggero delle landing page (testo + screenshot), CrUX/PageSpeed API, feed prodotti, Clarity Data Export API (se il cliente ha Clarity).
 
 ## Fatto quando
 Sui clienti pilota il senior conferma almeno 3 casi in cui il tool ha attribuito correttamente il problema al sito invece che alle campagne, e nessun caso in cui ha mandato l'advertiser a modificare campagne sane.

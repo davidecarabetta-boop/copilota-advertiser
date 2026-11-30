@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Conferma la modifica · {{ client }}{% endblock %}
+{% block body %}
+<p><a href="/c/{{ slug }}?item=r-{{ e.id }}">← Torna alla voce</a></p>
+{% if msg %}<p class="alertline" role="status"><span class="sev info"></span>{{ msg }}</p>{% endif %}
+<section class="card" style="max-width:720px">
+  <h2>Conferma la modifica su Google Ads</h2>
+  <p><b>{{ e.title }}</b></p>
+  <p>Campagna «{{ e.campaign_name }}» · account {{ p.account_id }}</p>
+  <div class="metrics">
+    <div><span>Adesso su Google</span><b>{{ p.before }}</b></div>
+    <div><span>Dopo la conferma</span><b>{{ p.after }}</b></div>
+  </div>
+  <p class="muted">{{ what }}. Approvata da {{ e.decided_by or '—' }} ({{ e.decides }}). Anteprima preparata da {{ p.prepared_by }} il {{ p.created_at.strftime('%d/%m alle %H:%M') }}: Google l'ha validata senza applicarla. Scade alle {{ p.expires_at.strftime('%H:%M') }}.</p>
+
+  {% if p.status != 'anteprima' %}
+  <p class="note">Questa anteprima è «{{ p.status }}»{% if p.message %}: {{ p.message }}{% endif %}. Per riprovare torna alla voce e rifai l'anteprima.</p>
+  {% else %}
+  <div class="sec"><h3>Prima di confermare</h3>
+    <ul>
+      <li>Controlla che il valore «adesso» sia quello che vedi su Google.</li>
+      <li>Alla conferma il Copilota ricontrolla tutto e rilegge il valore: se nel frattempo è cambiato, non applica niente.</li>
+      {% if four_eyes %}<li>Quattro occhi: chi ha approvato la voce non può confermarla.</li>{% endif %}
+    </ul>
+  </div>
+  <form method="post" action="/esegui/{{ slug }}/{{ p.id }}" class="form-grid">
+    {% if typed %}<label>Per confermare riscrivi il valore nuovo <input name="typed" required autocomplete="off" inputmode="decimal"></label>{% endif %}
+    <div class="buttons"><button class="btn primary" type="submit">{{ 'Conferma e applica su Google' if active else 'Fai i controlli finali (la scrittura è spenta)' }}</button></div>
+  </form>
+  {% if not active %}<p class="muted">La scrittura su Google è spenta finché non parte la fase 08: la conferma fa tutti i controlli e si ferma prima di scrivere.</p>{% endif %}
+  {% endif %}
+  <div class="sec"><h3>Non fare</h3><p>Non confermare una modifica che non hai capito: torna alla voce e chiedi a chi l'ha approvata. Non cambiare lo stesso valore anche a mano su Google.</p></div>
+</section>
+{% endblock %}

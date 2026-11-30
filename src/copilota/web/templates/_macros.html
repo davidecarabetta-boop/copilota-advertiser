@@ -1,0 +1,164 @@
+{% macro eur(v) %}{{ '{:,.0f} €'.format(v).replace(',', '.') if v is not none else '—' }}{% endmacro %}
+
+{% macro sev_label(s) %}{{ {'critico': 'Critico', 'attenzione': 'Attenzione', 'info': 'Info'}[s] }}{% endmacro %}
+
+{% macro conditions(t) %}
+  {% if t.conditions %}
+  <details><summary>Perché te lo propongo</summary>
+    <ul class="conds">{% for c in t.conditions %}
+      {% if not c.exclusion %}
+      <li class="{{ {True:'ok', False:'no', None:'unk'}[c.state] }}">{{ {True:'✓', False:'✗', None:'?'}[c.state] }} {{ c.text }}{% if c.state is none %} <span class="muted">(da controllare tu)</span>{% endif %}{% if c.source %} <span class="muted">· Indicazione {{ c.source.platform_label }}: <a href="{{ c.source.fonte }}" target="_blank" rel="noopener">fonte ufficiale</a></span>{% endif %}</li>
+      {% else %}
+      <li class="{{ {True:'no', False:'ok', None:'unk'}[c.state] }}">{{ {True:'✗', False:'✓', None:'?'}[c.state] }} Non deve succedere che: {{ c.text | lower }}{% if c.state is none %} <span class="muted">(da controllare tu)</span>{% endif %}{% if c.source %} <span class="muted">· Indicazione {{ c.source.platform_label }}: <a href="{{ c.source.fonte }}" target="_blank" rel="noopener">fonte ufficiale</a></span>{% endif %}</li>
+      {% endif %}
+    {% endfor %}</ul>
+    {% if t.rule %}<p class="muted">Regola «{{ t.rule }}» in <a href="/regole#{{ t.rule }}">Regole di lavoro</a>.</p>{% endif %}
+  </details>
+  {% endif %}
+{% endmacro %}
+
+{# Scheda di dettaglio di un'attività del Copilota #}
+{% macro task_detail(t, key, crumb, sev, campaigns_href, s=none, acc=none) %}
+  <div class="top"><span class="badge {{ sev }}">{{ sev_label(sev) }}</span><span>{{ t.level_label }} · {{ t.module }}</span></div>
+  <h2>{{ t.title }}</h2>
+  <p class="crumb">{{ crumb }}</p>
+  <div class="buttons">
+    {% if t.ticket %}<button class="btn primary" type="button" data-copy="ticket-{{ key }}">Copia il testo del ticket</button>{% endif %}
+    {% if t.link %}<a class="btn {{ '' if t.ticket else 'primary' }}" href="{{ t.link[1] }}" target="_blank" rel="noopener">{{ t.link[0] }} ↗</a>{% endif %}
+    <a class="btn" href="{{ campaigns_href }}">Campagne dell'account</a>
+  </div>
+  <div class="sec"><h3>Cosa succede</h3><p>{{ t.cosa }}</p></div>
+  <div class="sec"><h3>Perché conta</h3><p>{{ t.perche }}</p></div>
+  <div class="sec"><h3>Come fare</h3><ol>{% for s in t.come %}<li>{{ s }}</li>{% endfor %}</ol></div>
+  <div class="sec dont"><h3>Non fare</h3><p>{{ t.non_fare }}</p></div>
+  {% if t.ticket %}
+  <div class="ticket">
+    <label for="ticket-{{ key }}">Testo del ticket, pronto da mandare</label>
+    <textarea id="ticket-{{ key }}" rows="8" readonly>{{ t.ticket }}</textarea>
+  </div>
+  {% endif %}
+  {% if t.level == 'serve_senior' and not t.ticket %}<p class="note">Questa decisione spetta al senior: mostragli questa scheda prima di toccare qualcosa.</p>{% elif t.level == 'decide_specialist' %}<p class="note">Questa decisione spetta allo specialist: mostragli questa scheda.</p>{% endif %}
+  {% if t.verifica %}<div class="sec"><h3>Verifica</h3><p>{{ t.verifica }}</p></div>{% endif %}
+  {{ conditions(t) }}
+  {% if acc and not t.ticket and not al %}
+  <details><summary>Non serve? Scartala</summary>
+    <form method="post" action="/a/{{ s or slug }}/{{ acc }}/scarta" class="form-row" style="margin-top:8px">
+      <input type="hidden" name="rule" value="{{ t.rule or '' }}"><input type="hidden" name="title" value="{{ t.title }}">
+      {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+      <label>Perché <input name="note" placeholder="es. budget per zona deciso con il cliente"></label>
+      <div class="buttons"><button class="btn" name="action" value="scarta">Scarta</button></div>
+    </form>
+    <p class="muted">Il Copilota non la ripropone per un po’: torna solo se è ancora vera. Nel registro resta il tuo nome.</p>
+  </details>
+  {% endif %}
+{% endmacro %}
+
+{# Esito calcolato di una modifica: prima e dopo sulla campagna, accanto al resto dell'account #}
+{% macro outcome_box(o) %}
+  <div class="sec">
+    <h3>Esito calcolato</h3>
+    <p><span class="badge {{ o.sev }}">{{ o.label }}</span> {{ o.meaning }}</p>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th></th><th class="num">Conversioni prima</th><th class="num">dopo</th><th class="num">Var.</th><th class="num">Costo per conv. prima</th><th class="num">dopo</th><th class="num">Var.</th></tr></thead>
+    <tbody>
+    {% for name, x in [('Questa campagna', o.obj), ("Resto dell'account", o.rest)] %}
+      <tr><td>{{ name }}</td>
+        <td class="num">{{ '%.0f' % x.before.conv }}</td><td class="num">{{ '%.0f' % x.after.conv }}</td>
+        <td class="num">{{ ('%+.0f%%' % x.d_conv) if x.d_conv is not none else '—' }}</td>
+        <td class="num">{{ ('%.2f €' % x.before.cpa).replace('.', ',') if x.before.cpa else '—' }}</td><td class="num">{{ ('%.2f €' % x.after.cpa).replace('.', ',') if x.after.cpa else '—' }}</td>
+        <td class="num">{{ ('%+.0f%%' % x.d_cpa) if x.d_cpa is not none else '—' }}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  <p class="subtle">Prima: dal {{ o.before[0].strftime('%d/%m') }} al {{ o.before[1].strftime('%d/%m') }} · dopo: dal {{ o.after[0].strftime('%d/%m') }} al {{ o.after[1].strftime('%d/%m') }}. Dice cosa è successo dopo la modifica, non prova che sia merito suo: per quello serve un test.</p>
+{% endmacro %}
+
+{# Scheda di dettaglio di una proposta del registro #}
+{% macro entry_detail(e, crumb, sev, al, s=none) %}
+  {% set sl = s or slug %}
+  {% set ACT = {'approva': 'Approva', 'scarta': 'Scarta', 'applicata': "L'ho applicata", 'fatta': "Fatto", 'verificata': 'Chiudi con il risultato'} %}
+  {% set days = e.days %}
+  <div class="top"><span class="badge {{ sev }}">{{ sev_label(sev) }}</span><span>{% if e.pipeline %}{{ e.pipeline }} · passo {{ e.step }} · {% endif %}{% if e.executor %}Esegue: {{ 'Specialist' if e.executor == 'Advertiser' else e.executor }} · {% endif %}Decide: {{ 'Specialist (puoi farlo)' if e.decides in ('', 'Advertiser') else e.decides }} · {{ e.label }}</span></div>
+  <h2>{{ e.title }}</h2>
+  <p class="crumb">{{ crumb }} <span class="mono">{{ e.campaign_id | replace('|', ' · ') }}</span></p>
+  {% if e.waits %}<p class="note">Aspetta {{ 'il passo' if e.waits | length == 1 else 'i passi' }}: {% for w in e.waits %}{{ w.step or '' }} «{{ w.title }}»{{ '; ' if not loop.last }}{% endfor %}.</p>
+  {% elif e.after %}<p class="note">Si fa dal {{ e.after.strftime('%d/%m') }}{% if e.after_label %}, dopo «{{ e.after_label }}»: fino ad allora le stesse campagne sono bloccate{% endif %}.</p>{% endif %}
+  {% if e.pipeline %}<p><a href="/c/{{ sl }}/brief?id={{ e.pipeline }}">Vedi il brief e tutta la pipeline</a></p>{% endif %}
+  {% if e.actions and not al %}
+  {% if e.outcome %}{{ outcome_box(e.outcome) }}{% endif %}
+  <form method="post" action="/a/{{ sl }}/{{ e.account_id }}/registro/{{ e.id }}" class="form-row">
+    {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+    <label>Nota <input name="note" placeholder="facoltativa: chi ha deciso, cosa hai fatto"></label>
+    {% if 'verificata' in e.actions %}<label>Risultato <input name="result" placeholder="es. CPA da 23,8 a 20,1 €" value="{{ e.outcome.result if e.outcome else '' }}" required></label>{% endif %}
+    <div class="buttons">{% for a in e.actions %}<button class="btn {{ 'primary' if loop.first else '' }}" name="action" value="{{ a }}">{{ ACT[a] }}</button>{% endfor %}</div>
+  </form>
+  {% endif %}
+  {% if e.apply and not al %}{% set ap = e.apply %}
+  {% if ap.ready %}
+  <div class="apply">
+    <details class="apply-panel"><summary class="btn">Prepara la modifica</summary>
+      <div class="apply-body">
+        {% if ap.editor %}
+        <p>Testo per Google Ads Editor. {{ ap.editor_note }}</p>
+        <textarea id="editor-{{ e.id }}" rows="{{ ap.editor.count('\n') + 2 }}" readonly class="mono">{{ ap.editor }}</textarea>
+        <div class="buttons"><button class="btn primary" type="button" data-copy="editor-{{ e.id }}">Copia per Editor</button></div>
+        {% else %}<p class="muted">{{ ap.editor_note }}</p>{% endif %}
+      </div>
+    </details>
+    {% if ap.api %}{% set api = ap.api %}
+    <details class="apply-panel"{% if api.open %} open{% endif %}><summary class="btn">Applica su Google (API)</summary>
+      <div class="apply-body">
+        {% if api.error %}<p class="note">{{ api.error }}</p>
+        {% elif api.open %}
+        <p>C'è un'anteprima aperta, validata da Google: <a href="/esegui/{{ sl }}/{{ api.open.id }}">vai alla conferma</a> (scade alle {{ api.open.expires_at.strftime('%H:%M') }}).</p>
+        {% else %}
+        <p>Primo passo: il Copilota rilegge il valore su Google e chiede a Google di validare la modifica senza applicarla. Poi una persona conferma in una pagina a parte.</p>
+        {% if api.last %}<p class="muted">Ultimo tentativo: {{ api.last.status }}{% if api.last.message %} ({{ api.last.message }}){% endif %}.</p>{% endif %}
+        <form method="post" action="/a/{{ sl }}/{{ e.account_id }}/registro/{{ e.id }}/anteprima">
+          {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+          <div class="buttons"><button class="btn primary" type="submit">Prepara l'anteprima su Google</button></div>
+        </form>
+        {% endif %}
+        {% if not api.active %}<p class="muted">Scrittura spenta fino alla fase 08: si vede tutto il percorso, niente arriva a Google.</p>{% endif %}
+      </div>
+    </details>
+    {% endif %}
+    <details class="apply-panel"><summary class="btn">Crea prompt per MCP</summary>
+      <div class="apply-body">
+        <p>Da incollare in Claude Code: controlla i valori, mostra l'anteprima e aspetta il tuo ok prima di applicare con l'MCP ufficiale. Finché la scrittura non è attiva (fase 08) si ferma prima di scrivere.</p>
+        <textarea id="prompt-{{ e.id }}" rows="12" readonly>{{ ap.prompt }}</textarea>
+        <div class="buttons"><button class="btn primary" type="button" data-copy="prompt-{{ e.id }}">Copia il prompt</button></div>
+      </div>
+    </details>
+  </div>
+  {% else %}<p class="note">{{ ap.why_not }}</p>{% endif %}
+  {% endif %}
+  {% set names = e.campaign_name.split(' + ') %}
+  {% for b in e.baseline_rows %}
+  <p class="metrics-title">Numeri di partenza{% if names | length == e.baseline_rows | length %} · {{ names[loop.index0] }}{% endif %} · dal {{ b.date_from }} al {{ b.date_to }}</p>
+  <div class="metrics">
+    <div><span>Spesa</span><b>{{ eur(b.spend) }}</b></div>
+    {% if b.roas is defined %}
+    <div><span>Valore{{ ' (margine)' if b.value_basis == 'profitto' else ' (fatturato)' if b.value_basis == 'fatturato' else '' }}</span><b>{{ eur(b.conversions_value) }}</b></div>
+    <div><span>ROAS</span><b>{{ ('%.2f' % b.roas).replace('.', ',') if b.roas else '—' }}</b></div>
+    <div><span>Target ROAS</span><b>{{ ('%.2f' % b.target_roas).replace('.', ',') if b.target_roas else '—' }}</b></div>
+    <div><span>Persa per ranking</span><b>{{ '%.0f%%' % b.lost_is_rank_pct if b.lost_is_rank_pct is not none else '—' }}</b></div>
+    <div><span>Persa per budget</span><b>{{ '%.0f%%' % b.lost_is_budget_pct if b.lost_is_budget_pct is not none else '—' }}</b></div>
+  </div>
+  {% else %}
+    <div><span>Conversioni</span><b>{{ '{:,.0f}'.format(b.conversions).replace(',', '.') }}</b></div>
+    <div><span>Costo per conversione</span><b>{{ ('%.2f €' % b.cpa).replace('.', ',') if b.cpa else '—' }}</b></div>
+    <div><span>Target</span><b>{{ eur(b.target_cpa) }}</b></div>
+    <div><span>Budget giornaliero</span><b>{{ eur(b.budget_daily) }}</b></div>
+    <div><span>Persa per ranking</span><b>{{ '%.0f%%' % b.lost_is_rank_pct if b.lost_is_rank_pct is not none else '—' }}</b></div>
+  </div>
+  {% endif %}
+  {% endfor %}
+  <div class="sec"><h3>Perché</h3><p>{{ e.why }}</p></div>
+  {% if e.expected %}<div class="sec"><h3>Cosa ci aspettiamo</h3><p>{{ e.expected }}</p></div>{% endif %}
+  <div class="sec"><h3>Quando si guarda il risultato</h3><p>{% if e.check %}Dal {{ e.check.strftime('%d/%m') }}, confrontando con i numeri di partenza.{% elif e.check_after_days %}{{ e.check_after_days }} giorni dopo averla applicata, confrontando con i numeri di partenza.{% else %}Non previsto.{% endif %}</p></div>
+  {% if e.decided or e.applied %}<p class="muted">{% if e.decided %}Decisa il {{ e.decided.strftime('%d/%m') }}{% endif %}{% if e.applied %} · applicata il {{ e.applied.strftime('%d/%m') }}{% endif %}</p>{% endif %}
+  {% if e.outcome and not e.actions %}{{ outcome_box(e.outcome) }}{% endif %}
+  {% if e.result %}<div class="sec"><h3>Risultato</h3><p>{{ e.result }}</p></div>{% endif %}
+  {% if e.note %}<div class="sec"><h3>Note</h3><p>{{ e.note }}</p></div>{% endif %}
+{% endmacro %}

@@ -1,0 +1,55 @@
+# Aggancio ad Ads Guardian (disegnato, NON attivo). Dettaglio in docs/ads_guardian.md.
+#
+# Regola fissa (decisa il 2026-11-26): ogni dato che Ads Guardian ha si prende sempre da lì;
+# il Copilota calcola solo quello che manca. Oggi l'accesso è solo al BigQuery da cui Ads
+# Guardian legge, non al suo codice: non conosciamo le sue regole (alert, pacing, proposte
+# di budget). Finché i nomi qui sotto sono «da_confermare», il Copilota non legge niente da qui.
+
+attivo: false
+
+bigquery:
+  progetto: da_confermare         # progetto GCP del warehouse di Ads Guardian
+  dataset: da_confermare
+  max_byte_query: 2000000000      # dry run prima di ogni query: oltre i 2 GB stimati non parte
+  giorni_assestamento: 7          # finestra assestata: si escludono gli ultimi 7 giorni (docs/pipeline.md)
+  giorni_finestra: 30
+
+# Tabelle del Copilota che Ads Guardian può riempire, con la tabella e i campi di origine.
+# Chiave a sinistra: campo del Copilota (src/copilota/data.py → SCHEMAS). A destra: colonna
+# (o espressione SQL) nel warehouse. «da_confermare» = campo che non sappiamo dove sta.
+tabelle:
+  campaign_snapshot:              # la fotografia: passo 1 della pipeline
+    tabella: da_confermare
+    data: da_confermare           # colonna della data giornaliera, per la finestra assestata
+    campi:
+      account_id: da_confermare
+      platform: da_confermare     # deve diventare google | meta
+      campaign_id: da_confermare
+      campaign_name: da_confermare
+      spend: da_confermare        # somma nella finestra
+      conversions: da_confermare
+      conversions_value: da_confermare
+      target_cpa: da_confermare   # il target che usa Ads Guardian: vale sul target di piattaforma
+      target_roas: da_confermare
+      budget_planned_month: da_confermare
+      pacing_pct: da_confermare
+  ag_alerts:                      # alert di Ads Guardian: entrano in «Da fare» come contesto, non come regole nostre
+    tabella: da_confermare
+    campi:
+      date: da_confermare
+      account_id: da_confermare
+      campaign_id: da_confermare
+      kind: da_confermare         # tipo di alert
+      severity: da_confermare
+      message: da_confermare
+  ag_budget_proposals:            # proposte di budget: «il budget segue le proposte di Ads Guardian»
+    tabella: da_confermare
+    campi:
+      date: da_confermare
+      account_id: da_confermare
+      campaign_id: da_confermare
+      budget_current: da_confermare
+      budget_proposed: da_confermare
+      reason: da_confermare
+
+# Fuori per ora (decisione 2026-11-29): i segmenti di pubblico che Ads Guardian invia.

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Entra · Copilota Advertiser{% endblock %}
+{% block body %}
+<section class="card" style="max-width:560px">
+  <h2>Chi sei?</h2>
+  <p class="muted">Serve per sapere chi decide: approvare o scartare una proposta richiede il ruolo giusto, e nel registro resta il nome di chi l'ha fatto.</p>
+  {% if msg %}<p class="note">{{ msg }}</p>{% endif %}
+  <form method="post" action="/entra" class="form-grid">
+    <input type="hidden" name="back" value="{{ back }}">
+    {% if users %}
+    <label>Nome
+      <select name="name" onchange="this.form.role.value=this.selectedOptions[0].dataset.role">
+        {% for u in users %}<option value="{{ u.name }}" data-role="{{ u.role }}">{{ u.name }} · {{ u.role_label }}</option>{% endfor %}
+      </select></label>
+    <input type="hidden" name="role" value="{{ users[0].role }}">
+    {% else %}
+    <label>Nome <input name="name" required autocomplete="name"></label>
+    <label>Ruolo
+      <select name="role">{% for key, r in roles.items() %}<option value="{{ key }}">{{ r.nome }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <div><button class="btn primary" type="submit">Entra</button></div>
+  </form>
+  <p class="muted">Prototipo in locale: nessuna password. {% if not users %}Per limitare chi entra e con che ruolo, crea <code>data/utenti.yaml</code>.{% endif %} In hosting l'accesso passerà da Google Workspace.</p>
+</section>
+{% endblock %}

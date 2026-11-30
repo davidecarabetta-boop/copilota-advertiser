@@ -61,6 +61,15 @@
             "command": "python hooks/blocca_scritture.py"
           }
         ]
+      },
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python hooks/blocca_conferme.py"
+          }
+        ]
       }
     ]
   }
