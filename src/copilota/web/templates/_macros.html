@@ -98,10 +98,15 @@
   <div class="apply">
     <details class="apply-panel"><summary class="btn">Prepara la modifica</summary>
       <div class="apply-body">
+        {% if ap.editor_steps %}
+        <p><b>File per Google Ads Editor.</b> Il Copilota non scrive su Google: importi e pubblichi tu, da Editor.</p>
+        <ol class="steps">{% for s in ap.editor_steps %}<li>{{ s }}</li>{% endfor %}</ol>
+        <div class="buttons"><a class="btn primary" href="/a/{{ sl }}/{{ e.account_id }}/editor.csv?voce={{ e.id }}">Scarica il file per Editor</a></div>
+        {% endif %}
         {% if ap.editor %}
-        <p>Testo per Google Ads Editor. {{ ap.editor_note }}</p>
+        <p>Oppure il testo da incollare in Editor. {{ ap.editor_note }}</p>
         <textarea id="editor-{{ e.id }}" rows="{{ ap.editor.count('\n') + 2 }}" readonly class="mono">{{ ap.editor }}</textarea>
-        <div class="buttons"><button class="btn primary" type="button" data-copy="editor-{{ e.id }}">Copia per Editor</button></div>
+        <div class="buttons"><button class="btn" type="button" data-copy="editor-{{ e.id }}">Copia per Editor</button></div>
         {% else %}<p class="muted">{{ ap.editor_note }}</p>{% endif %}
       </div>
     </details>

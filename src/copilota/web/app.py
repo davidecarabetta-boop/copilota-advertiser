@@ -17,7 +17,7 @@ from urllib.parse import quote
 
 import yaml
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from copilota import (
@@ -26,6 +26,7 @@ from copilota import (
     chat_findings,
     creative_review,
     dismissed,
+    editor_csv,
     executor,
     learning,
     outcome,
@@ -386,6 +387,8 @@ def client_board(slug: str, as_of: date | None = None) -> dict:
                 e["apply"] = apply.build(e, client_label(slug), a["name"])
                 if e["apply"] and e["apply"].get("ready"):
                     e["apply"]["api"] = _api_state(folder_of(slug), e)
+                    if editor_csv.supports(e):
+                        e["apply"]["editor_steps"] = editor_csv.STEPS
                 if e["is_due"]:  # esito calcolato, da confermare chiudendo la verifica
                     e["outcome"] = outcome.evaluate(view, e, th, log_all)
                 if e["pipeline"]:
@@ -864,6 +867,37 @@ def execution_prepare(request: Request, slug: str, account_id: str, entry_id: st
             msg = f"Anteprima non fatta. {why}"
     return RedirectResponse(f"/c/{slug}?item={_uid('r', entry_id)}&msg={quote(msg)}",
                             status_code=303)
+
+
+@app.get("/a/{slug}/{account_id}/editor.csv")
+def editor_file(request: Request, slug: str, account_id: str, voce: str = ""):
+    """File da importare in Google Ads Editor: una voce (`voce`) o tutte quelle pronte
+    dell'account. Non scrive su Google: importa e pubblica una persona, da Editor."""
+    back = f"/c/{slug}?item={_uid('r', voce)}" if voce else f"/c/{slug}?account={account_id}"
+    if current_user(request) is None:
+        return _need_login(back)
+    folder = client_dir(slug)
+    source = CsvSource(folder)
+    acc = next((a for a in source.read("accounts") if a["account_id"] == account_id), None)
+    if acc is None:
+        raise HTTPException(404, "Account non trovato")
+    log = register.read(folder)
+    entries = [e for e in log if e["account_id"] == account_id and (not voce or e["id"] == voce)]
+    try:
+        r = editor_csv.rules()
+        f = editor_csv.build(entries, log, executor._read(folder), _exec_context(source, acc))
+    except executor.Refused as why:
+        f, r = None, {}
+        msg = str(why)
+    if f is not None and f.rows:
+        name = editor_csv.filename(account_id, date.today(), voce)
+        return Response(f.content(r), media_type="text/csv",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
+    if f is not None:
+        msg = ("Nessuna voce pronta per Editor. " + " ".join(
+            f"«{t}»: {why}" for _, t, why in f.refused[:3])).strip()
+    sep = "&" if "?" in back else "?"
+    return RedirectResponse(f"{back}{sep}msg={quote(msg)}", status_code=303)
 
 
 def _preview(slug: str, preview_id: str) -> tuple[Path, dict, dict]:

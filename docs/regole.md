@@ -1,6 +1,6 @@
 # Le regole del Copilota
 
-*Generato da `scripts/regole_doc.py` il 30/11/2026 da `config/regole.yaml`, `config/soglie.yaml` e `config/diagnosi.yaml`. Non modificarlo a mano: si cambiano quei file e si rigenera.*
+*Generato da `scripts/regole_doc.py` il 06/12/2026 da `config/regole.yaml`, `config/soglie.yaml` e `config/diagnosi.yaml`. Non modificarlo a mano: si cambiano quei file e si rigenera.*
 
 I numeri sono valori di partenza da calibrare sui clienti pilota, salvo i vincoli ufficiali delle piattaforme (sezione 6). Le soglie si possono cambiare per cliente in `config/clienti/<cliente>.yaml`.
 

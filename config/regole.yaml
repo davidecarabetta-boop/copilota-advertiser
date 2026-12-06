@@ -703,6 +703,41 @@ esecuzione:
     status: struttura_campagne       # pausa o riattivazione di una campagna: serve il senior
 
 # ---------------------------------------------------------------------------------------------
+# FILE PER GOOGLE ADS EDITOR (decisione 2026-12-06, src/copilota/editor_csv.py).
+# Il Copilota prepara il file con le voci pronte del registro; una persona lo importa in Editor
+# (Account › Importa › Da file), controlla le modifiche proposte, le tiene o le scarta e pubblica.
+# Il tool non scrive su Google: si può usare anche prima della fase 08.
+# Formato dalla guida ufficiale di Editor, letta il 2026-12-06:
+#   https://support.google.com/google-ads/editor/answer/56368 (preparare il file)
+#   https://support.google.com/google-ads/editor/answer/57747 (colonne)
+#   https://support.google.com/google-ads/editor/answer/30564 (importare)
+# Intestazioni in inglese; una cella vuota vuol dire «non cambiare».
+# ---------------------------------------------------------------------------------------------
+editor:
+  piattaforme: [google]
+  solo_voci_pronte: true             # approvate, o «puoi farlo» proposte dal tool (apply.is_ready)
+  codifica: utf-16                   # «Testo Unicode» della guida: UTF-16 separato da tabulazioni
+  separatore: tab
+  # Tipo di modifica del registro → azione di `azioni`. Budget, target e stato passano dagli
+  # stessi controlli dell'esecutore (limiti, raffreddamento, Segnali, apprendimento, test).
+  tipi:
+    budget_daily: budget_giornaliero
+    target_cpa: target_offerta
+    status: struttura_campagne
+    negative_keyword: negative_keyword
+    new_rsa: nuovo_rsa
+  nuovi_in_pausa: true               # quello che si crea entra in pausa: lo attiva una persona
+  rsa: {titoli_min: 3, titoli_max: 15, titolo_max_caratteri: 30,
+        descrizioni_min: 2, descrizioni_max: 4, descrizione_max_caratteri: 90,
+        percorso_max_caratteri: 15}
+  negative_max_per_voce: 200
+  # Non confermato dalla guida: va controllato nell'anteprima di Editor al primo import vero.
+  da_verificare:
+    - "Negative di campagna: tipo «Campaign negative», corrispondenza scritta nel testo (\"frase\", [esatta])"
+    - "Annunci adattabili: Editor li riconosce dalle colonne Headline e Description"
+    - "Importi con la virgola o con il punto, secondo la lingua di Editor"
+
+# ---------------------------------------------------------------------------------------------
 # MODALITÀ: lettura e scrittura non stanno mai nella stessa sessione (decisione 2026-11-23).
 # ---------------------------------------------------------------------------------------------
 modalita:
