@@ -5,6 +5,7 @@ description = "Copilota Advertiser - SearchOn"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "google-ads>=34",
+  "google-auth[requests]>=2",       # GA4 Data API (ga4_api.py)
   "facebook-business>=21",
   "google-cloud-bigquery>=3.25",
   "google-cloud-secret-manager>=2.20",

@@ -3,6 +3,9 @@ cliente: NOME_CLIENTE
 google_ads_customer_id: ""      # senza trattini
 meta_ad_account_id: ""          # act_<id>
 ga4_property_id: ""             # serve dalla fase 03b
+ga4_sorgenti:                   # sessionSourceMedium che valgono come traffico a pagamento per piattaforma
+  google: ["google / cpc"]
+  # meta: ["facebook / paid", "instagram / paid"]   # dipende dalle UTM del cliente: da verificare
 clarity_project_id: ""          # opzionale, fase 03b; il token API va in Secret Manager / .env
 obiettivo: vendita_con_valore   # vendita_con_valore | lead_qualificato
 target:
