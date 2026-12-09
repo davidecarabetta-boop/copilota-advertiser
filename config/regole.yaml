@@ -1,13 +1,33 @@
 # Fonte unica delle regole di modifica.
 # Letta da interfaccia, MCP e skill. I valori numerici sono una proposta da validare.
-# livelli: puoi_farlo | serve_senior | vietato
+# livelli: puoi_farlo | decide_specialist | serve_senior | vietato
+# ruoli (decisione 2026-11-30): due soli ruoli. Lo specialist è l'advertiser: lavora sugli
+#        account, applica le proposte e decide KPI (per piattaforma e linea), budget e target
+#        nei limiti; il senior approva le modifiche delicate (struttura, strategia, esclusioni).
+
+# Chi può decidere cosa (fase 06). Nell'app ogni azione del registro porta il nome di chi la fa;
+# approvare o scartare una voce richiede un ruolo che arrivi al livello di chi decide.
+# Accesso: oggi si sceglie il nome in locale (nessuna password, solo prototipo); in hosting
+# Google Workspace SSO (decisione 2026-11-22) e il ruolo letto da data/utenti.yaml.
+ruoli:
+  specialist: {nome: Specialist, decide: [puoi_farlo, decide_specialist]}
+  senior:     {nome: Senior, decide: [puoi_farlo, decide_specialist, serve_senior]}
 
 guardrail:
-  blocco_se_segnali_rossi: true          # con Segnali rossi l'unica azione ammessa è aprire un ticket
+  blocco_se_segnali_rossi: true          # con dati rotti (rosso bloccante) l'unica azione ammessa è aprire un ticket; gli altri rossi diventano attività (decisione 2026-11-22)
+  # Segnali rossi (prova 00b Rattix, 24/11/2026: il blocco totale fermava per sempre gli account lead gen senza CRM).
+  # Con il rosso si apre sempre il ticket; restano ammesse solo le azioni che non insegnano niente di nuovo all'algoritmo.
+  segnali_rossi:                              # cosa resta ammesso con un rosso bloccante; letto dall'esecutore Google (ammesse)
+    bloccate: [strategia_obiettivo_valore, target_offerta, budget_giornaliero, struttura_campagne, esclusioni_pubblico_posizionamenti, esperimenti_test, brand_exclusion, cambio_url_finale]
+    ammesse: [pausa_riattivazione, negative_keyword, aggiunta_creativita_asset, nuovo_rsa, miglioramenti_advantage_creative]   # pausa_riattivazione: solo la pausa
+    riattivazione: serve_senior                # riattivare un oggetto spento richiede il senior finché il rosso resta
+  senza_qualita_crm:                          # nessun dato CRM collegato all'account
+    riattivazione: serve_senior                # il CPL della piattaforma da solo non basta a riattivare
+    avviso_nel_briefing: true                  # ogni attività dice che la qualità dei lead non è verificata
   blocco_se_in_apprendimento: true       # eccezione: pausa d'emergenza approvata dal senior
   blocco_se_in_test: true                # nessuna modifica agli oggetti coinvolti in un test in corso
   blocco_chiusura_anticipata_test: true
-  valori_liberi_advertiser: false        # l'advertiser conferma o scarta le proposte, non digita valori
+  valori_liberi_specialist: false        # lo specialist conferma o scarta le proposte, non digita valori
   anteprima_obbligatoria: true           # confronto prima / dopo prima di ogni scrittura
   conferma_doppia_reset_apprendimento_meta: true
   annulla_entro_giorni: 7
@@ -19,7 +39,7 @@ azioni:
     oggetti: [annuncio, gruppo_annunci, ad_set]
     piattaforme: [google, meta]
     livello: puoi_farlo
-    limiti: "solo se proposta dal tool"
+    limiti: "solo se proposta dal tool; la riattivazione passa al senior con Segnali rossi o senza qualità CRM (vedi guardrail)"
 
   negative_keyword:
     ambiti: [campagna, account, pmax]
@@ -53,14 +73,14 @@ azioni:
 
   budget_giornaliero:
     piattaforme: [google, meta]
-    livello: puoi_farlo
+    livello: decide_specialist          # l'importo lo decide e lo applica lo specialist, nei limiti
     variazione_max_pct: 20
     raffreddamento_giorni: 7
     oltre_limite: serve_senior
 
-  target_offerta:          # tROAS, tCPA, bid cap, cost cap
+  target_offerta:          # tROAS, tCPA, bid cap, cost cap: discendono dai KPI dello specialist
     piattaforme: [google, meta]
-    livello: serve_senior
+    livello: decide_specialist
     variazione_max_pct: 15
     raffreddamento_giorni: 14
 
@@ -84,7 +104,7 @@ azioni:
 
   conversioni_capi_offline_customer_match:
     livello: vietato
-    note: "gestite dalle pipeline del team analytics"
+    note: "scrittura solo dalle pipeline del team analytics; il Copilota le legge e le analizza (stato, date, volumi, match rate, uso) e apre il ticket"
 
   fatturazione_accessi_impostazioni_account:
     livello: vietato
@@ -94,53 +114,739 @@ azioni:
     livello: vietato
     note: "si mette in pausa, non si elimina"
 
-# Mappa degli strumenti di scrittura degli MCP ufficiali → azione.
-# Letta dagli hook PreToolUse (fase 08). Uno strumento di scrittura NON elencato qui è bloccato.
-# Gli strumenti di sola lettura non passano dai controlli.
-# Nomi Meta rilevati dal connettore il 2026-11-22; Google da completare in fase 00b.
-strumenti_mcp:
-  meta:
-    ads_update_entity:            # azione decisa in base ai campi modificati
-      campi:
-        status: pausa_riattivazione
-        daily_budget: budget_giornaliero
-        lifetime_budget: budget_giornaliero
-        bid_amount: target_offerta
-        bid_strategy: strategia_obiettivo_valore
-        roas_average_floor: target_offerta
-        optimization_goal: strategia_obiettivo_valore
-        targeting: esclusioni_pubblico_posizionamenti
-      altri_campi: serve_senior
-    ads_activate_entity: pausa_riattivazione
-    ads_create_ad: aggiunta_creativita_asset
-    ads_create_creative: aggiunta_creativita_asset
-    ads_creative_upload_media: aggiunta_creativita_asset
-    ads_create_upload_url: aggiunta_creativita_asset
-    ads_finalize_upload: aggiunta_creativita_asset
-    ads_creative_create_image_variations: aggiunta_creativita_asset
-    ads_creative_update: miglioramenti_advantage_creative
-    ads_creative_update_image_elements: aggiunta_creativita_asset
-    ads_create_campaign: struttura_campagne
-    ads_create_ad_set: struttura_campagne
-    ads_duplicate_entity: struttura_campagne
-    ads_experiment_abtest_create_test: esperimenti_test
-    ads_experiment_abtest_update_test: esperimenti_test
-    ads_experiment_lift_create_test: esperimenti_test
-    ads_create_custom_audience: conversioni_capi_offline_customer_match
-    ads_update_custom_audience: conversioni_capi_offline_customer_match
-    ads_delete_custom_audience: eliminazione
-    ads_creative_delete: eliminazione
-    ads_boost_ig_post: struttura_campagne
-    ads_dataset_create: conversioni_capi_offline_customer_match
-    ads_dataset_update_automatic_matching: conversioni_capi_offline_customer_match
-    ads_pixel_event_create: conversioni_capi_offline_customer_match
-    ads_pixel_event_update: conversioni_capi_offline_customer_match
-    ads_pixel_event_delete: eliminazione
-    ads_pixel_parameter_create: conversioni_capi_offline_customer_match
-    ads_pixel_parameter_update: conversioni_capi_offline_customer_match
-    ads_pixel_parameter_delete: eliminazione
-    ads_catalog_*: vietato        # cataloghi e feed: fuori perimetro
-    ads_permission_*: fatturazione_accessi_impostazioni_account
+# ---------------------------------------------------------------------------------------------
+# PROPOSTE: quando il Copilota può suggerire un'azione all'advertiser, quando no, come si fa,
+# come si verifica. Il tool propone un'attività SOLO se tutte le condizioni `proponi_se` sono
+# vere e nessuna `non_proporre_se` lo è; nella scheda mostra le condizioni controllate.
+# Gli `id` delle condizioni sono letti dal codice (src/copilota/tasks.py): non rinominarli.
+# Ogni proposta ha uno `stato`: bozza (da validare) o confermata (con data).
+# ---------------------------------------------------------------------------------------------
+proposte:
+
+  accorpa_campagne:
+    stato: confermata 2026-11-22
+    azione: struttura_campagne
+    titolo: Accorpare campagne con pochi dati
+    perche: >-
+      Sotto le soglie di volume lo Smart Bidding ha pochi esempi e le offerte oscillano.
+      Si accorpano solo campagne che fanno la stessa cosa: stesso prodotto, stesso tipo,
+      stessa zona, stessa conversione. Altrimenti si mischiano budget e pubblici diversi.
+    proponi_se:
+      - {id: sotto_soglia, testo: "Ogni campagna del gruppo fa meno delle conversioni minime al mese (soglie.yaml)"}
+      - {id: stessa_linea, testo: "Stessa linea di business (es. AUTO_B2C con AUTO_B2C)"}
+      - {id: stesso_tipo, testo: "Stesso tipo di campagna (Search con Search, PMax con PMax)"}
+      - {id: stessa_strategia, testo: "Stessa strategia di offerta"}
+      - {id: stessa_zona, testo: "Stessa zona geografica (es. Lombardia con Lombardia)"}
+      - {id: almeno_due, testo: "Almeno due campagne nel gruppo: una sola non si accorpa"}
+    non_proporre_se:
+      - {id: brand, testo: "È una campagna Brand: resta separata"}
+      - {id: in_test, testo: "Una campagna è in un test o in apprendimento"}
+      - {id: budget_cliente, testo: "Il budget è deciso per zona o punto vendita dal cliente (config del cliente)"}
+    procedura:
+      - "Tieni la campagna con più conversioni: è quella che resta"
+      - "Search: sposta gruppi di annunci e keyword dell'altra nella campagna che resta; PMax: sposta gli asset group"
+      - "Budget della campagna che resta = somma dei due budget"
+      - "Non cambiare strategia né target nella stessa settimana"
+      - "Metti in pausa l'altra campagna (non eliminarla)"
+    verifica: {dopo_giorni: 14, cosa: "Conversioni a settimana almeno pari alla somma di prima e costo per conversione entro +20%"}
+
+  campagna_fuori_kpi:
+    stato: confermata 2026-11-22
+    azione: budget_giornaliero
+    titolo: Segnalare allo specialist una campagna fuori KPI
+    perche: >-
+      I KPI li decide lo specialist per piattaforma e linea. Se una campagna costa più del KPI
+      per lead, per lead qualificato o per contratto, lo specialist deve saperlo con i numeri:
+      decide lui se cambiare budget, target o campagna. Il Copilota non sposta budget da solo.
+    proponi_se:
+      - {id: kpi_presenti, testo: "Lo specialist ha inserito i KPI per questa piattaforma e linea"}
+      - {id: crm_maturo, testo: "Per i KPI di qualità: dati CRM su lead di almeno 30 giorni, nello stesso periodo della spesa"}
+      - {id: fuori_kpi, testo: "La campagna supera almeno un KPI di costo (oltre la tolleranza in soglie.yaml)"}
+      - {id: abbastanza_lead, testo: "La campagna ha abbastanza lead per giudicarla (soglie.yaml)"}
+      - {id: pesa, testo: "La campagna pesa almeno il 10% della spesa della piattaforma"}
+    non_proporre_se:
+      - {id: in_test, testo: "La campagna è in un test o in apprendimento"}
+    procedura:
+      - "Mostra la scheda allo specialist: ha già i numeri e il confronto con i KPI"
+      - "Lo specialist decide: budget, target, pubblico o creatività"
+      - "Se cambia il budget: al massimo il 20% alla volta, poi 7 giorni di attesa"
+      - "Se la campagna è prospecting, il budget non va spostato sul retargeting: vive del traffico che il prospecting porta"
+    verifica: {dopo_giorni: 14, cosa: "La campagna rientra nei KPI dello specialist"}
+
+  campagna_sotto_pareggio:
+    stato: bozza 2026-11-29
+    azione: target_offerta         # la leva tipica è il target ROAS; budget e feed restano possibili
+    titolo: Segnalare allo specialist una campagna e-commerce sotto il pareggio
+    perche: >-
+      Per un e-commerce il business è il margine, non il ROAS della piattaforma. Se il fatturato
+      che GA4 dà alla campagna, moltiplicato per il margine di contribuzione, non copre la spesa,
+      ogni euro speso costa più di quanto rende. GA4 conta l'ultimo clic ed è prudente: lo
+      specialist decide guardando anche quanto si attribuisce la piattaforma.
+    proponi_se:
+      - {id: margine_presente, testo: "Il file cliente ha il margine (blocco economia)"}
+      - {id: abbastanza_ordini, testo: "La campagna ha abbastanza ordini GA4 nel periodo (soglie.yaml → valore.ordini_min)"}
+      - {id: sotto_pareggio, testo: "Il ROAS sul fatturato GA4 è sotto il ROAS di pareggio"}
+      - {id: pesa, testo: "La campagna pesa almeno il 10% della spesa dell'account"}
+    non_proporre_se:
+      - {id: in_test, testo: "La campagna è in un test o in apprendimento"}
+    procedura:
+      - "Mostra la scheda allo specialist: spesa, fatturato GA4, margine stimato e quanto si attribuisce la piattaforma"
+      - "Lo specialist decide: target ROAS, budget, prodotti nel feed o niente (se la campagna porta clienti nuovi che valgono nel tempo)"
+      - "Se cambia il target: al massimo il 15% alla volta, poi 14 giorni di attesa"
+      - "Se il margine nel file cliente non è confermato, prima si conferma quello"
+    verifica: {dopo_giorni: 14, cosa: "La campagna torna sopra il pareggio o lo specialist ha scritto perché la tiene"}
+
+  volume_sotto_kpi:
+    stato: confermata 2026-11-22
+    azione: budget_giornaliero
+    titolo: Segnalare allo specialist che i lead sono sotto il volume richiesto
+    perche: >-
+      Lo specialist fissa quanti lead servono al cliente ogni mese. Se una piattaforma e
+      linea ne porta meno, va deciso se aumentare budget, allargare il pubblico o cambiare
+      campagne.
+    proponi_se:
+      - {id: kpi_presenti, testo: "Lo specialist ha inserito il volume di lead al mese per questa piattaforma e linea"}
+      - {id: sotto_volume, testo: "Negli ultimi 30 giorni i lead sono sotto il volume richiesto (oltre la tolleranza)"}
+    non_proporre_se: []
+    procedura:
+      - "Mostra la scheda allo specialist"
+      - "Prima di aumentare il budget controlla che le campagne siano dentro i KPI di costo"
+    verifica: {dopo_giorni: 30, cosa: "Lead del mese vicini al volume richiesto"}
+
+  riattiva_oggetto:
+    stato: confermata 2026-11-22
+    azione: pausa_riattivazione
+    titolo: Riattivare un ad set o una campagna in pausa da cui dipendevano i lead
+    perche: >-
+      Se un oggetto che portava la maggior parte dei lead viene messo in pausa e non c'è un
+      sostituto che consegna, la campagna si ferma.
+    proponi_se:
+      - {id: portava_meta, testo: "Portava almeno metà delle conversioni nei 14 giorni prima della pausa"}
+      - {id: ancora_in_pausa, testo: "È ancora in pausa"}
+      - {id: crollo, testo: "Dopo la pausa le conversioni sono crollate (soglie.yaml)"}
+      - {id: qualita_ok, testo: "Secondo il CRM la sua campagna rispetta il KPI dello specialist di costo per lead qualificato (se manca il CRM o il KPI, decide il senior)"}
+    non_proporre_se:
+      - {id: pausa_vecchia, testo: "La pausa è di più di 30 giorni fa: la situazione è cambiata"}
+    procedura:
+      - "Riattivalo così com'era: stesso budget, pubblico e annunci"
+      - "Chiedi a chi l'ha messo in pausa se era una scelta (test, stagionalità)"
+    verifica: {dopo_giorni: 3, cosa: "Le conversioni tornano vicino al livello di prima della pausa"}
+    se_qualita_bassa: "Non si propone la riattivazione: diventa una decisione del senior (riattivare per volume o lavorare sulla qualità)"
+    livello: serve_senior              # confermato 2026-11-22: la riattivazione la decide sempre il senior
+    se_qualita_non_verificabile: "Si propone, ma decide il senior: senza CRM o KPI non si sa se i lead di quell'oggetto erano buoni"
+
+  conversioni_secondarie:
+    stato: confermata 2026-11-22
+    azione: strategia_obiettivo_valore
+    titolo: Rendere secondarie le conversioni che non sono lead
+    perche: >-
+      La piattaforma cerca persone simili a quelle che convertono: se conta iscrizioni a
+      YouTube o visite come conversioni, porta iscritti e visitatori, non clienti.
+    proponi_se:
+      - {id: quota_non_lead, testo: "Almeno il 5% delle conversioni contate non sono lead o vendite (soglie.yaml)"}
+      - {id: segnali_verdi, testo: "Nessun problema aperto su tracciamento e qualità dal CRM (regola strategia_obiettivo_valore)"}
+    non_proporre_se:
+      - {id: in_test, testo: "L'account ha un test in corso sulle conversioni"}
+    procedura:
+      - "Google Ads › Obiettivi › Conversioni: imposta come secondarie le azioni indicate"
+      - "Non eliminarle: restano visibili nei report"
+      - "Nella stessa settimana non cambiare target o budget: il calo di 'conversioni' è voluto"
+    verifica: {dopo_giorni: 14, cosa: "Costo per lead del CRM stabile o in calo"}
+
+  nuove_creativita:
+    stato: confermata 2026-11-22
+    azione: aggiunta_creativita_asset
+    titolo: Aggiungere creatività con messaggi e formati diversi
+    perche: >-
+      Meta trova persone diverse solo con creatività davvero diverse: stesso messaggio e
+      stesso formato con un prodotto diverso raggiungono lo stesso tipo di persone.
+    proponi_se:
+      - {id: diversita_bassa, testo: "Concept, messaggi o formati attivi sotto i minimi (soglie.yaml)"}
+      - {id: campagna_lead, testo: "La campagna ottimizza per lead o vendite"}
+    non_proporre_se:
+      - {id: campagna_spenta, testo: "La campagna non spende"}
+      - {id: in_apprendimento, testo: "La campagna ha ad set in apprendimento o in test: aggiungere annunci li fa ripartire", piattaforma: meta.modifiche_significative}
+    procedura:
+      - "Prepara i concept che mancano nella mappa della diversità"
+      - "Caricali nella stessa campagna, senza creare nuovi ad set"
+    verifica: {dopo_giorni: 14, cosa: "Copertura e costo per lead del CRM"}
+
+  rinnova_creativita:
+    stato: confermata 2026-11-22
+    azione: aggiunta_creativita_asset
+    titolo: Rinnovare una creatività che si sta stancando
+    perche: >-
+      Quando le stesse persone vedono troppe volte lo stesso annuncio, il tasso di clic scende
+      e i costi salgono: Meta restringe il pubblico. Va preparata una nuova versione prima
+      che i risultati crollino.
+    proponi_se:
+      - {id: stanca, testo: "Segnali di stanchezza (soglie.yaml): CTR sceso di almeno il 20% dal suo picco con frequenza o copertura nuova in peggioramento, oppure frequenza a 7 giorni oltre 3"}
+      - {id: oltre_7_giorni, testo: "Il concept è attivo da più di 7 giorni"}
+    non_proporre_se:
+      - {id: in_apprendimento, testo: "La campagna ha ad set in apprendimento o in test", piattaforma: meta.modifiche_significative}
+    procedura:
+      - "Prepara una nuova versione dello stesso concept: stesso messaggio, immagine e frase d'attacco nuove"
+      - "Caricala nello stesso ad set, accanto alla vecchia"
+      - "Quando la nuova ha almeno 7 giorni di spesa, metti in pausa la vecchia"
+    verifica: {dopo_giorni: 14, cosa: "CTR della nuova versione vicino al picco della vecchia e frequenza sotto 3"}
+
+  apprendimento_bloccato:
+    stato: proposta 2026-11-27
+    azione: struttura_campagne
+    livello: decide_specialist          # budget, pubblico, accorpamento: lo specialist sceglie la leva
+    titolo: Sbloccare un ad set fermo in apprendimento
+    perche: >-
+      Un ad set in apprendimento si protegge per i primi giorni. Se non arriva a circa 50
+      risultati nella settimana dopo l'ultima modifica significativa, Meta lo mette in
+      «Apprendimento limitato» e da lì non esce da solo: proteggerlo lo lascia fermo. Su Google lo
+      stato «Apprendimento» dura al massimo 7 giorni: se il dato dice di più, il dato non torna.
+    proponi_se:
+      - {id: in_apprendimento, testo: "L'oggetto è in apprendimento"}
+      - {id: bloccato, testo: "È in «Apprendimento limitato», o in apprendimento da più dei giorni in soglie.yaml (Meta 14, Google 7)", piattaforma: meta.fase_apprendimento}
+    non_proporre_se:
+      - {id: in_test, testo: "L'oggetto è in un test in corso"}
+    procedura:
+      - "Guarda quanti risultati fa a settimana contro i circa 50 che servono"
+      - "Scegli una leva, una sola: più budget (a passi del 20%), pubblico più ampio, unire ad set simili, un evento di ottimizzazione più frequente"
+      - "Dopo la modifica aspetta una settimana prima di cambiare altro"
+    verifica: {dopo_giorni: 7, cosa: "L'ad set esce dall'apprendimento o i risultati a settimana salgono verso 50"}
+
+  problema_post_click:
+    stato: proposta 2026-11-27
+    titolo: Problema dopo il clic, ticket al team sito
+    perche: >-
+      Se le persone cliccano ma non convertono, l'annuncio funziona: il problema è la pagina,
+      il modulo, la velocità o il tracciamento della conversione. Cambiare budget, target o
+      annunci non lo risolve e fa perdere i dati che l'algoritmo ha già. Lo sistema il team
+      sito/CRO.
+    proponi_se:
+      - {id: clic_sufficienti, testo: "La campagna ha abbastanza clic per giudicarla (soglie.yaml)"}
+      - {id: segnale, testo: "CTR sopra la mediana delle campagne dello stesso tipo di almeno il 20% con conversione sotto di almeno il 30%, oppure conversione giù di almeno il 30% negli ultimi 7 giorni con CTR stabile (±15%)"}
+    non_proporre_se:
+      - {id: brand, testo: "È una campagna Brand: CTR e conversione non si confrontano con le altre"}
+      - {id: in_test, testo: "La campagna è in un test o in apprendimento"}
+    procedura:
+      - "Copia il testo del ticket e mandalo al team sito/CRO: numeri e campagna sono già dentro"
+      - "Apri la pagina di destinazione da mobile e prova a compilare il modulo"
+      - "Sulle campagne non cambiare niente finché il team sito non risponde"
+    verifica: {dopo_giorni: 14, cosa: "Il tasso di conversione torna vicino alla mediana o al livello di prima"}
+
+  # ---- Proposte scritte, in attesa dei dati (2026-11-29) ----
+  # Coprono le azioni che prima nessuna regola proponeva. Non scattano finché l'estrazione non
+  # porta il dato in `dati_necessari`; intanto il controllo si fa in chat con «chiedi_in_chat».
+
+  negative_dai_termini:
+    stato: in attesa dei dati
+    piattaforma: google
+    azione: negative_keyword
+    titolo: Aggiungere negative dai termini di ricerca che spendono senza convertire
+    perche: >-
+      Le ricerche che non c'entrano con quello che si vende consumano budget e insegnano
+      all'algoritmo il cliente sbagliato. Su Rattix le PMax auto prendevano ricerche di vendita
+      auto e di noleggio, che sono altre linee.
+    dati_necessari: ["Termini di ricerca degli ultimi 30 giorni per campagna (Search) e categorie di ricerca delle PMax"]
+    proponi_se:
+      - {id: spesa_senza_conversioni, testo: "Il termine ha speso almeno 2 volte il CPA target della campagna senza conversioni"}
+      - {id: altra_linea, testo: "Oppure il termine cerca un'altra linea del cliente (perimetro.linee) o un'intenzione che non si vende (lavoro, usato gratis, recensioni)"}
+    non_proporre_se:
+      - {id: brand, testo: "Il termine contiene il brand del cliente"}
+      - {id: keyword_attiva, testo: "Il termine è anche una keyword attiva in un'altra campagna"}
+    procedura:
+      - "Lista pronta da incollare: termine, corrispondenza (a frase o esatta), livello (campagna o account)"
+      - "Sulle PMax le negative vanno a livello di account o nella lista condivisa"
+      - "Controlla che la negativa non blocchi una keyword attiva"
+    verifica: {dopo_giorni: 14, cosa: "La spesa sui termini esclusi è a zero e il CPA della campagna non è salito"}
+    chiedi_in_chat: >-
+      Con l'MCP di Google Ads leggi i termini di ricerca degli ultimi 30 giorni di questa campagna.
+      Elenca quelli con spesa almeno 2 volte il CPA target e zero conversioni, e quelli di
+      un'altra linea del cliente. Escludi il brand e le keyword attive. Dammi la lista pronta da
+      incollare come negative.
+
+  brand_in_pmax:
+    stato: in attesa dei dati
+    piattaforma: google
+    azione: brand_exclusion
+    titolo: Misurare quanto brand prende la PMax, e se escluderlo
+    perche: >-
+      Chi cerca il nome del cliente lo trova comunque. Se la PMax si prende quelle conversioni,
+      il suo ROAS sembra migliore di quello che porta davvero. Escludere il brand cambia cosa
+      impara l'algoritmo: si decide con il senior, meglio con un esperimento.
+    dati_necessari: ["Categorie di ricerca delle PMax con conversioni", "Termini del brand nel file cliente (brand.termini)"]
+    proponi_se:
+      - {id: brand_noto, testo: "Il file cliente ha i termini del brand"}
+      - {id: quota_brand, testo: "Le ricerche brand portano più della quota in soglie.yaml (misurazione.quota_brand_in_pmax_alert_pct) delle conversioni della PMax"}
+      - {id: search_brand, testo: "C'è una campagna Search sul brand che può prendere quelle ricerche"}
+    non_proporre_se:
+      - {id: in_test, testo: "La PMax è in un test o in apprendimento"}
+    procedura:
+      - "Mostra al senior quota brand, conversioni e ROAS della PMax con e senza brand"
+      - "Se il senior è d'accordo: esclusione del brand con un esperimento Google (metà traffico), non direttamente"
+      - "Durante l'esperimento non toccare budget e target della PMax"
+    verifica: {dopo_giorni: 28, cosa: "Conversioni totali dell'account (PMax + Search brand) uguali o più alte"}
+    chiedi_in_chat: >-
+      Con l'MCP di Google Ads leggi le categorie di ricerca delle PMax degli ultimi 30 giorni.
+      Dimmi che quota di conversioni e di valore viene da ricerche con il brand del cliente (con
+      il confine di parola del file cliente) e se esiste una Search brand attiva.
+
+  clienti_esistenti_prospecting:
+    stato: in attesa dei dati
+    piattaforma: meta
+    azione: esclusioni_pubblico_posizionamenti
+    titolo: Limitare i clienti esistenti nelle campagne di prospecting
+    perche: >-
+      Le campagne per trovare clienti nuovi spesso spendono su chi è già cliente: costa poco e
+      converte, ma non porta niente in più. Advantage+ permette di fissare un tetto alla spesa sui
+      clienti esistenti.
+    dati_necessari: ["Spesa e risultati per segmento di pubblico (nuovi, coinvolti, clienti esistenti) delle campagne Advantage+", "Elenco clienti caricato su Meta (stato e dimensione, mai il contenuto)"]
+    proponi_se:
+      - {id: lista_clienti, testo: "Su Meta c'è una lista clienti aggiornata usata come definizione di cliente esistente"}
+      - {id: quota_esistenti, testo: "In una campagna di prospecting i clienti esistenti prendono più del 20% della spesa"}
+    non_proporre_se:
+      - {id: retargeting, testo: "La campagna è retargeting o fidelizzazione: lì i clienti esistenti sono il pubblico"}
+      - {id: in_test, testo: "La campagna è in un test o in apprendimento"}
+    procedura:
+      - "Mostra al senior la quota di spesa sui clienti esistenti e il loro costo per risultato"
+      - "Se il senior è d'accordo: tetto alla spesa sui clienti esistenti nelle impostazioni Advantage+ (non un'esclusione secca)"
+      - "La lista clienti la carica il team analytics, il Copilota non la tocca"
+    verifica: {dopo_giorni: 14, cosa: "Più risultati da nuovi clienti allo stesso costo"}
+    chiedi_in_chat: >-
+      Con l'MCP di Meta leggi la spesa delle campagne di prospecting degli ultimi 30 giorni per
+      segmento di pubblico (nuovi, coinvolti, clienti esistenti). Dimmi che quota di spesa e di
+      risultati va ai clienti esistenti e se c'è un tetto impostato.
+
+  advantage_creative_e_brand:
+    stato: in attesa dei dati
+    piattaforma: meta
+    azione: miglioramenti_advantage_creative
+    titolo: Allineare i miglioramenti Advantage+ creative alle linee guida del brand
+    perche: >-
+      Meta può cambiare da sola le creatività (sfondi generati, testo riscritto, musica,
+      ritaglio). Alcuni clienti non li accettano: se le linee guida li vietano, vanno spenti; se
+      sono permessi e spenti, si perde una leva gratuita.
+    dati_necessari: ["Impostazioni dei miglioramenti Advantage+ per ogni annuncio attivo", "Linee guida del brand nel file cliente (brand.linee_guida)"]
+    proponi_se:
+      - {id: linee_guida, testo: "Il file cliente dice quali miglioramenti sono ammessi"}
+      - {id: diverso, testo: "Un annuncio attivo ha un miglioramento acceso che le linee guida vietano, o spento uno che permettono"}
+    non_proporre_se:
+      - {id: in_test, testo: "L'annuncio è in un test"}
+    procedura:
+      - "Elenco degli annunci con il miglioramento da cambiare, uno per riga"
+      - "Si cambia solo nella direzione delle linee guida"
+      - "Se le linee guida mancano, si chiedono al cliente prima di tutto"
+    verifica: {dopo_giorni: 14, cosa: "Gli annunci rispettano le linee guida e il costo per risultato non è peggiorato"}
+    chiedi_in_chat: >-
+      Con l'MCP di Meta leggi, per ogni annuncio attivo, quali miglioramenti Advantage+ creative
+      sono accesi. Confrontali con le linee guida del brand nel file cliente e dimmi cosa va
+      spento o acceso.
+
+  rsa_debole:
+    stato: in attesa dei dati
+    piattaforma: google
+    azione: nuovo_rsa
+    titolo: Aggiungere un annuncio adattabile dove manca o è debole
+    perche: >-
+      Un gruppo di annunci Search con un solo annuncio, o con efficacia «Scarsa», dà
+      all'algoritmo pochi testi da combinare. Gli annunci esistenti non si toccano: se ne
+      aggiunge uno nuovo, con titoli diversi davvero (angoli, non sinonimi).
+    dati_necessari: ["Annunci adattabili attivi per gruppo, con l'efficacia dell'annuncio"]
+    proponi_se:
+      - {id: pochi_annunci, testo: "Il gruppo ha meno di 2 annunci adattabili attivi, o uno con efficacia «Scarsa»"}
+      - {id: spende, testo: "Il gruppo ha speso negli ultimi 30 giorni"}
+    non_proporre_se:
+      - {id: in_test, testo: "La campagna è in un test o in apprendimento"}
+    procedura:
+      - "Claude prepara titoli e descrizioni con i limiti di caratteri e i segnaposto per i dati del cliente"
+      - "Almeno 3 angoli diversi (prezzo, servizio, garanzia...) tra i titoli"
+      - "L'advertiser lo crea in Google Ads; quelli vecchi restano"
+    verifica: {dopo_giorni: 14, cosa: "Efficacia dell'annuncio almeno «Buona» e CTR del gruppo non sceso"}
+    chiedi_in_chat: >-
+      Con l'MCP di Google Ads elenca i gruppi di annunci Search attivi con meno di 2 annunci
+      adattabili attivi o con efficacia «Scarsa», con la spesa degli ultimi 30 giorni.
+
+  landing_non_pertinente:
+    stato: in attesa dei dati
+    piattaforma: [google, meta]
+    azione: cambio_url_finale
+    titolo: Cambiare la pagina di destinazione quando non è quella giusta
+    perche: >-
+      Un annuncio su un prodotto che porta alla home o a una categoria generica fa cercare di
+      nuovo chi ha cliccato. Il post-click lo vede come clic senza conversioni. Cambiare l'URL
+      fa ripartire la valutazione dell'annuncio: decide il senior.
+    dati_necessari: ["URL finali degli annunci attivi", "Conversioni per pagina di destinazione da GA4"]
+    proponi_se:
+      - {id: post_click, testo: "La campagna è tra quelle segnalate dal post-click (clic ok, conversione bassa)"}
+      - {id: pagina_generica, testo: "L'annuncio parla di un prodotto o di un'offerta e porta a una pagina generica"}
+      - {id: pagina_migliore, testo: "Esiste una pagina più pertinente, funzionante e tracciata"}
+    non_proporre_se:
+      - {id: problema_sito, testo: "Il ticket post-click dice che il problema è il sito (modulo, velocità): prima si sistema quello"}
+    procedura:
+      - "Mostra al senior annuncio, pagina di oggi e pagina proposta"
+      - "Prima di cambiare: la pagina proposta si apre da mobile, ha il modulo o il carrello, è tracciata"
+      - "Si cambia l'URL di un annuncio alla volta"
+    verifica: {dopo_giorni: 14, cosa: "Il tasso di conversione dell'annuncio sale verso la mediana della campagna"}
+    chiedi_in_chat: >-
+      Per le campagne segnalate dal post-click leggi gli URL finali degli annunci attivi e, con
+      GA4, le conversioni per pagina di destinazione. Dimmi quali annunci portano a una pagina
+      generica e se c'è una pagina più pertinente.
+
+  proponi_esperimento:
+    stato: in attesa dei dati
+    piattaforma: [google, meta]
+    azione: esperimenti_test
+    titolo: Fare una decisione grossa come esperimento, non come modifica diretta
+    perche: >-
+      Alcune decisioni cambiano molto e non si leggono con un prima e dopo: escludere il brand
+      dalle PMax, spegnere i partner di ricerca, accorpare campagne. Con un esperimento metà
+      traffico resta com'è e il confronto è vero. Serve abbastanza volume.
+    dati_necessari: ["Volume di conversioni per campagna (c'è)", "Soglie dei test in soglie.yaml → test (ancora spente)"]
+    proponi_se:
+      - {id: decisione_grossa, testo: "C'è una proposta del senior su brand, reti o struttura"}
+      - {id: volume, testo: "La campagna ha abbastanza conversioni per un esperimento nei tempi delle soglie dei test"}
+    non_proporre_se:
+      - {id: in_test, testo: "Sulla stessa campagna c'è già un test"}
+      - {id: promo, testo: "Durante una promo: il risultato non sarebbe leggibile"}
+    procedura:
+      - "Proponi al senior l'esperimento al posto della modifica: metà traffico, durata dalle soglie"
+      - "Durante l'esperimento non si tocca niente sulla campagna (guardrail blocco_se_in_test)"
+      - "A fine esperimento il senior decide se applicarlo a tutto"
+    verifica: {dopo_giorni: 28, cosa: "L'esperimento ha un risultato leggibile e il senior ha deciso"}
+    chiedi_in_chat: >-
+      Per questa proposta del senior dimmi se la campagna ha abbastanza conversioni per un
+      esperimento Google (o un test A/B Meta) di 4 settimane con metà traffico, e come impostarlo.
+
+  ticket_analytics:
+    stato: confermata 2026-11-22
+    azione: null
+    titolo: Aprire un ticket al team analytics
+    perche: "Problemi di dati (tracciamento, caricamento dal CRM) che l'advertiser non deve risolvere da solo."
+    proponi_se:
+      - {id: problema_dati, testo: "Un controllo sui dati è rosso o giallo con una causa chiara"}
+    non_proporre_se: []
+    procedura:
+      - "Copia il testo pronto e mandalo al team analytics"
+    verifica: {dopo_giorni: 7, cosa: "Il controllo torna verde"}
+
+# ---------------------------------------------------------------------------------------------
+# PIATTAFORME: vincoli tecnici ufficiali di Google Ads e Meta (decisione 2026-11-27).
+# Solo apprendimento, volumi minimi, cosa fa ripartire l'algoritmo, requisiti degli asset; solo
+# da documentazione ufficiale, con link e data di verifica. Le best practice entrano solo come
+# regole SearchOn (sopra). Bloccante = i controlli automatici (fase 08) fermano la modifica.
+# Se una regola della piattaforma e una scelta del cliente non vanno d'accordo, decide il
+# senior con il cliente: la scelta va nella config del cliente, con il motivo.
+# Verifica ogni `verifica_ogni_mesi`: oltre, la pagina Regole la segna «da ricontrollare».
+# ---------------------------------------------------------------------------------------------
+# Come il Copilota giudica le richieste di un brief (copilota.brief). Esiti: ok (si fa così),
+# modificata (si fa, ma diversamente), non_ora, sconsigliata, non_so (il Copilota non sa
+# giudicarla: decide lo specialist). Una richiesta di un tipo che qui non c'è è sempre non_so.
+brief:
+  stato: bozza 2026-11-29
+  apprendimento_campagna_nuova_giorni: 7      # Google e Meta: una campagna nuova impara per circa 7 giorni
+  promo_breve_giorni: 21                      # sotto, metà promo se ne andrebbe in apprendimento
+  risultato_brief_generale_dopo_giorni: 30    # un brief generale non finisce: risultato dopo il primo mese (+ maturazione CRM)
+  richieste:
+    nuova_campagna_google:
+      perche: "Consolidare, non frazionare: una campagna nuova si divide dati e ricerche con quelle che ci sono e riparte da zero."
+      se_esiste_simile: modificata            # stessa piattaforma, linea e tipo di campagna
+      se_non_esiste: ok
+      soluzione: "Un asset group del brief dentro la campagna simile, che ha già i dati"
+      campagna_ospite: {nome_contiene: promo, altrimenti: piu_spesa}
+      se_ospite_bloccata: {decide: Senior, kind: decisione}   # un asset group nuovo è una modifica
+      verifica_dopo_giorni: 7
+    nuova_campagna_meta:
+      perche: "Una campagna nuova parte da zero e impara per circa 7 giorni: le creatività vanno nella campagna lead che rende di più."
+      se_esiste_simile: modificata
+      se_non_esiste: ok
+      soluzione: "Creatività del brief nella campagna lead con il costo per lead qualificato più basso"
+      campagna_ospite: {migliore_per: cost_per_qualified, altrimenti: piu_spesa}
+      budget_decide: Specialist
+      verifica_dopo_giorni: 7
+    budget_su:
+      perche: "Il budget sale a passi (regola budget_giornaliero), poi si guarda il risultato."
+      passo: azioni.budget_giornaliero.variazione_max_pct
+      oltre_il_passo: modificata              # chiesto più del passo: si fa il passo, il resto dopo
+      entro_il_passo: ok
+      decide: Specialist
+      secondo_passo_dopo_giorni: 4
+      verifica_dopo_giorni: 4
+      fine_promo: torna_al_budget_di_partenza
+    riattiva:
+      perche: "Riattivare un oggetto spento segue la proposta riattiva_oggetto."
+      esito: sconsigliata                     # se l'oggetto rendeva poco dal CRM; decide il senior
+      decide: Senior
+      regola: riattiva_oggetto
+  sconosciuta:
+    esito: non_so
+    decide: Specialist
+    testo: "Il Copilota non ha una regola per questo tipo di richiesta: la valuta lo specialist."
+
+piattaforme:
+  verifica_ogni_mesi: 3
   google:
-    # Da compilare dopo la verifica degli strumenti di scrittura del connettore Google Ads.
-    # Fino ad allora: nessuno strumento di scrittura Google è consentito.
+    apprendimento_smart_bidding:
+      titolo: Cosa fa partire l'apprendimento dello Smart Bidding
+      regola: >-
+        Lo stato «Apprendimento» parte solo con cambi strutturali: strategia di offerta nuova o
+        riattivata, campagne, gruppi di annunci o keyword aggiunti o tolti dalla strategia,
+        obiettivi di conversione cambiati in modo significativo. Dura al massimo 7 giorni.
+        Budget, target, creatività e targeting non lo fanno partire.
+      copilota: >-
+        Nessun altro cambio strutturale su una campagna in «Apprendimento». I limiti su budget
+        (±20% ogni 7 giorni) e target (±15% ogni 14) restano: per Google sono una regola
+        SearchOn per tenere leggibile il risultato, non un vincolo dell'apprendimento.
+      bloccante: true
+      fonte: https://support.google.com/google-ads/answer/13020501
+      verificata: 2026-11-27
+    tempi_smart_bidding:
+      titolo: Quanto aspettare prima di giudicare e di cambiare di nuovo
+      regola: >-
+        Il rendimento si assesta in 1-2 cicli di conversione. Si giudica su 2 cicli di
+        conversione o 2 settimane (il più lungo dei due), tenendo conto del ritardo delle
+        conversioni. Evitare più cambi di target nello stesso ciclo di conversione.
+      copilota: >-
+        Le verifiche delle modifiche non partono prima di 14 giorni; il raffreddamento del
+        target (14 giorni) va in questa direzione.
+      bloccante: false
+      fonte: https://support.google.com/google-ads/answer/13020501
+      verificata: 2026-11-27
+    volumi_smart_bidding:
+      titolo: Volumi minimi per CPA e ROAS target
+      regola: >-
+        La guida ufficiale attuale non indica un numero minimo di conversioni: consiglia di
+        tenere conto del ritardo delle conversioni e, senza dati storici, di partire da
+        «Massimizza i clic» o CPC manuale per creare i dati.
+      copilota: >-
+        Le soglie di volume in soglie.yaml (15 senza target, 30 con target) sono regole
+        SearchOn da calibrare, non ufficiali.
+      bloccante: false
+      fonte: https://support.google.com/google-ads/answer/6268633
+      verificata: 2026-11-27
+    asset_group_pmax:
+      titolo: Requisiti degli asset group Performance Max
+      regola: >-
+        Titoli: minimo 3, consigliati 11, massimo 15. Titoli lunghi: minimo 1, consigliati 2,
+        massimo 5. Descrizioni: minimo 2, consigliate 4, massimo 5. Immagini: almeno 4
+        orizzontali 1,91:1 e 4 quadrate 1:1, consigliate 2 verticali 4:5, fino a 20. Logo
+        quadrato: 1. Video: consigliato almeno 1 (Google ne genera uno se manca). Dopo una
+        modifica agli asset aspettare 2-3 settimane prima di sostituire quelli che rendono
+        poco.
+      copilota: >-
+        Copertura asset nella diagnosi PMax; nessuna sostituzione di asset prima di 2-3
+        settimane dall'ultima modifica.
+      bloccante: false
+      fonte: https://support.google.com/google-ads/answer/14528220
+      verificata: 2026-11-27
+  meta:
+    fase_apprendimento:
+      titolo: Quando un ad set esce dalla fase di apprendimento
+      regola: >-
+        Di solito dopo circa 50 risultati nella settimana successiva all'ultima modifica
+        significativa. Durante l'apprendimento il rendimento è meno stabile e il CPA più alto:
+        aspettare che finisca prima di modificare l'ad set. Budget realistici, niente cambi di
+        budget frequenti. Se non arriva a 50, lo stato diventa «Apprendimento limitato».
+      copilota: >-
+        Gli ad set in apprendimento sono tra i «Non toccare». Il volume minimo per campagna
+        (30 al mese in soglie.yaml) è più basso: è un segnale SearchOn, non il criterio di
+        uscita dall'apprendimento.
+      bloccante: true
+      fonte: https://www.facebook.com/business/help/112167992830700
+      verificata: 2026-11-27
+    modifiche_significative:
+      titolo: Cosa fa ripartire l'apprendimento di un ad set
+      regola: >-
+        Sempre: qualsiasi modifica a targetizzazione, creatività o evento di ottimizzazione,
+        una nuova inserzione nell'ad set, una pausa di almeno 7 giorni, un cambio di strategia
+        di offerta. Dipende dall'entità: budget, limite di spesa, offerta massima, costo per
+        risultato o ROAS da raggiungere. Con il budget della campagna Advantage+, cambiare
+        budget o strategia della campagna può far ripartire più ad set.
+      copilota: >-
+        Su un ad set in apprendimento si blocca ogni modifica significativa. Aggiungere
+        creatività è una modifica significativa: le proposte di creatività nuove non partono
+        su ad set in apprendimento. Budget a passi del 20%.
+      bloccante: true
+      fonte: https://www.facebook.com/business/help/316478108955072
+      verificata: 2026-11-27
+
+# ---------------------------------------------------------------------------------------------
+# ESECUZIONE SU GOOGLE ADS VIA API (decisione 2026-11-29, src/copilota/executor.py).
+# Il connettore ufficiale Google (v0.0.6) non cambia budget, target né stato: le voci approvate
+# del registro si applicano con un esecutore stretto sulle API di Google Ads.
+# HUMAN IN THE LOOP SEMPRE: nessuna modifica parte senza il clic di una persona nell'app.
+# Claude e gli MCP possono solo preparare l'anteprima (prova a vuoto); confermare no.
+# Queste regole possono solo stringere: il codice rifiuta valori che tolgono la persona.
+# ---------------------------------------------------------------------------------------------
+esecuzione:
+  scrittura_attiva: false            # interruttore generale. false = solo prova a vuoto (validate_only): niente arriva a Google
+  piattaforme: [google]              # Meta passa dall'MCP ufficiale con gli hook (fase 08)
+  conferma_umana: sempre             # unico valore ammesso
+  conferma_da: app                   # solo dal pulsante dell'app, con utente entrato; mai da Claude, MCP o script
+  solo_voci_approvate: true          # anche le azioni «puoi farlo» devono essere approvate nel registro
+  anteprima_valida_minuti: 15        # oltre, l'anteprima scade e va rifatta
+  una_modifica_per_conferma: true    # ogni conferma applica una sola modifica di una sola campagna
+  # Quattro occhi: chi conferma non può essere chi ha approvato la voce
+  quattro_occhi: [budget_giornaliero, target_offerta, struttura_campagne, strategia_obiettivo_valore]
+  # Conferma scritta: per confermare si riscrive il valore nuovo (niente clic distratti)
+  conferma_scritta: [budget_giornaliero, target_offerta, struttura_campagne]
+  oltre_limite: rifiuta              # oltre variazione_max_pct l'esecutore non applica: lo fa a mano il senior
+  rileggi_prima_di_applicare: true   # il valore attuale deve essere ancora quello dell'anteprima
+  # Una persona vera: per scrivere davvero chi conferma rifà l'accesso Google (password e 2FA)
+  # in quel momento. In locale, senza SSO, la scrittura resta impossibile anche con l'interruttore acceso.
+  conferma_richiede_riautenticazione: true
+  # Claude non conferma mai: l'hook hooks/blocca_conferme.py gli blocca le pagine di conferma,
+  # il codice di conferma e le credenziali di scrittura. Le credenziali di scrittura stanno solo
+  # nel server dell'app (Secret Manager), mai sul PC dell'advertiser.
+  vietato_a_claude: ["/esegui/", "executor.confirm", "confirm(", "GOOGLE_ADS_WRITE_"]
+  # Tipi di modifica che l'esecutore conosce (colonna `change` del registro) e azione di riferimento.
+  # Tutto il resto (asset, esclusioni, strategie, modifiche agli annunci esistenti) NON si
+  # applica da qui. Negative e annunci nuovi: stessi limiti del file per Editor (editor.rsa,
+  # editor.negative_max_per_voce); le negative non devono coprire keyword attive della campagna;
+  # l'annuncio nasce sempre in pausa, al massimo 3 per gruppo (limite di Google).
+  tipi:
+    budget_daily: budget_giornaliero
+    target_cpa: target_offerta
+    status: struttura_campagne       # pausa o riattivazione di una campagna: serve il senior
+    negative_keyword: negative_keyword   # negative di campagna (aggiunta, mai rimozione)
+    new_rsa: nuovo_rsa               # annuncio adattabile nuovo, sempre in pausa
+
+# ---------------------------------------------------------------------------------------------
+# FILE PER GOOGLE ADS EDITOR (decisione 2026-12-06, src/copilota/editor_csv.py).
+# Il Copilota prepara il file con le voci pronte del registro; una persona lo importa in Editor
+# (Account › Importa › Da file), controlla le modifiche proposte, le tiene o le scarta e pubblica.
+# Il tool non scrive su Google: si può usare anche prima della fase 08.
+# Formato dalla guida ufficiale di Editor, letta il 2026-12-06:
+#   https://support.google.com/google-ads/editor/answer/56368 (preparare il file)
+#   https://support.google.com/google-ads/editor/answer/57747 (colonne)
+#   https://support.google.com/google-ads/editor/answer/30564 (importare)
+# Intestazioni in inglese; una cella vuota vuol dire «non cambiare».
+# ---------------------------------------------------------------------------------------------
+editor:
+  piattaforme: [google]
+  solo_voci_pronte: true             # approvate, o «puoi farlo» proposte dal tool (apply.is_ready)
+  codifica: utf-16                   # «Testo Unicode» della guida: UTF-16 separato da tabulazioni
+  separatore: tab
+  # Tipo di modifica del registro → azione di `azioni`. Budget, target e stato passano dagli
+  # stessi controlli dell'esecutore (limiti, raffreddamento, Segnali, apprendimento, test).
+  tipi:
+    budget_daily: budget_giornaliero
+    target_cpa: target_offerta
+    status: struttura_campagne
+    negative_keyword: negative_keyword
+    new_rsa: nuovo_rsa
+  nuovi_in_pausa: true               # quello che si crea entra in pausa: lo attiva una persona
+  rsa: {titoli_min: 3, titoli_max: 15, titolo_max_caratteri: 30,
+        descrizioni_min: 2, descrizioni_max: 4, descrizione_max_caratteri: 90,
+        percorso_max_caratteri: 15}
+  negative_max_per_voce: 200
+  # Non confermato dalla guida: va controllato nell'anteprima di Editor al primo import vero.
+  da_verificare:
+    - "Negative di campagna: tipo «Campaign negative», corrispondenza scritta nel testo (\"frase\", [esatta])"
+    - "Annunci adattabili: Editor li riconosce dalle colonne Headline e Description"
+    - "Importi con la virgola o con il punto, secondo la lingua di Editor"
+
+# ---------------------------------------------------------------------------------------------
+# MODALITÀ: lettura e scrittura non stanno mai nella stessa sessione (decisione 2026-11-23).
+# ---------------------------------------------------------------------------------------------
+modalita:
+  lettura:
+    cosa: >-
+      Fotografia, selezione, diagnosi con gli MCP, proposte, chat dell'advertiser, MCP del
+      Copilota, estrazione notturna. Produce solo voci del registro "da decidere".
+    strumenti: solo quelli in strumenti_mcp.<piattaforma>.lettura
+    hook: hooks/blocca_scritture.py   # sempre attivo, anche dopo la fase 08
+    accesso_piattaforma: "utente con ruolo sola lettura (Google Ads) / analista (Meta)"
+  applicazione:
+    cosa: >-
+      Applica una voce del registro già approvata. Niente diagnosi né domande libere.
+    ingresso: "/applica <entry_id>, con impostazioni proprie (fase 08)"
+    richiede: voce_approvata          # stato "approvata" e decisa da chi ha il livello giusto
+    strumenti: >-
+      solo gli strumenti di scrittura mappati all'azione della voce, più le letture minime
+      per prendere il valore attuale (prima / dopo)
+    corrispondenza: [account, oggetto, azione, valore]   # la chiamata deve coincidere con la voce
+    hook: hooks/guardrail.py (PreToolUse) + hooks/log.py (PostToolUse)
+    accesso_piattaforma: "utente diverso, con permesso di modifica, usato solo qui"
+
+# Classificazione degli strumenti degli MCP ufficiali. Fonte unica: gli hook leggono da qui.
+#   lettura: espressioni regolari (nome completo dello strumento) ammesse in modalità lettura.
+#   scrittura: strumento → azione di `azioni`; usata solo in modalità applicazione.
+# Uno strumento che non è in `lettura` è bloccato in modalità lettura; uno strumento di
+# scrittura non mappato è bloccato anche in applicazione (fail closed, anche per i nuovi).
+# Nomi Meta rilevati dal connettore il 2026-11-22; Google da completare quando il connettore
+# avrà gli strumenti di scrittura.
+strumenti_mcp:
+  # Server con strumenti di sola lettura che non sono piattaforme pubblicitarie: non toccati.
+  server_esclusi: ["ccd_*"]
+  # Su MCP non riconosciuti (id opachi) si blocca ogni strumento con un verbo di scrittura.
+  verbi_scrittura: [create, update, delete, remove, mutate, activate, pause, duplicate, upload,
+                    apply, manage, set, add, enable, edit]
+  meta:
+    riconosci: ["ads_.*", "offer_report"]   # come si riconosce uno strumento del connettore Meta
+    lettura:
+      - "ads_get_.*"
+      - "ads_account_get_activity_logs"
+      - "ads_insights_.*"
+      - "ads_library_search"
+      - "ads_permission_list_.*"
+      - "ads_catalog_get_.*"
+      - "ads_catalog_list_.*"
+      - "ads_catalog_event_source_get.*"
+      - "ads_experiment_list_tests"
+      - "ads_experiment_check_eligibility"
+      - "ads_experiment_(abtest|lift)_get_test"
+      - "ads_pixel_(event|parameter)_read"
+      - "offer_report"
+    scrittura:
+      ads_update_entity:            # azione decisa in base ai campi modificati
+        campi:
+          status: pausa_riattivazione
+          daily_budget: budget_giornaliero
+          lifetime_budget: budget_giornaliero
+          bid_amount: target_offerta
+          bid_strategy: strategia_obiettivo_valore
+          roas_average_floor: target_offerta
+          optimization_goal: strategia_obiettivo_valore
+          targeting: esclusioni_pubblico_posizionamenti
+        altri_campi: serve_senior
+      ads_activate_entity: pausa_riattivazione
+      ads_create_ad: aggiunta_creativita_asset
+      ads_create_creative: aggiunta_creativita_asset
+      ads_creative_upload_media: aggiunta_creativita_asset
+      ads_create_upload_url: aggiunta_creativita_asset
+      ads_finalize_upload: aggiunta_creativita_asset
+      ads_creative_create_image_variations: aggiunta_creativita_asset
+      ads_creative_update: miglioramenti_advantage_creative
+      ads_creative_update_image_elements: aggiunta_creativita_asset
+      ads_create_campaign: struttura_campagne
+      ads_create_ad_set: struttura_campagne
+      ads_duplicate_entity: struttura_campagne
+      ads_experiment_abtest_create_test: esperimenti_test
+      ads_experiment_abtest_update_test: esperimenti_test
+      ads_experiment_lift_create_test: esperimenti_test
+      ads_create_custom_audience: conversioni_capi_offline_customer_match
+      ads_update_custom_audience: conversioni_capi_offline_customer_match
+      ads_delete_custom_audience: eliminazione
+      ads_creative_delete: eliminazione
+      ads_boost_ig_post: struttura_campagne
+      ads_dataset_create: conversioni_capi_offline_customer_match
+      ads_dataset_update_automatic_matching: conversioni_capi_offline_customer_match
+      ads_pixel_event_create: conversioni_capi_offline_customer_match
+      ads_pixel_event_update: conversioni_capi_offline_customer_match
+      ads_pixel_event_delete: eliminazione
+      ads_pixel_parameter_create: conversioni_capi_offline_customer_match
+      ads_pixel_parameter_update: conversioni_capi_offline_customer_match
+      ads_pixel_parameter_delete: eliminazione
+      ads_catalog_*: vietato        # cataloghi e feed: fuori perimetro
+      ads_permission_*: fatturazione_accessi_impostazioni_account
+  google:
+    riconosci: ["customers_list_accessible_customers", "metadata_get_resource_metadata",
+                "search_search", "customers_.*", "metadata_.*", "search_.*", "assets_.*",
+                "labels_.*", "create_asset", "upload_video_asset", "manage_labels",
+                "manage_label_associations"]
+    # v0.0.6 del server ufficiale (2/11/2026): 4 scritture attive di default (asset nella libreria,
+    # video, etichette). Riconosciute come Google e non in `lettura`, quindi bloccate.
+    lettura:
+      - "customers_list_accessible_customers"
+      - "metadata_get_resource_metadata"
+      - "search_search"
+    scrittura: {}
+    # Da compilare quando il connettore Google Ads avrà strumenti di scrittura.
+    # Fino ad allora nessuno strumento di scrittura Google è consentito.

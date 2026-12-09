@@ -2,19 +2,99 @@
 # (sovrascrivibili per cliente in config/clienti/<cliente>.yaml).
 
 segnali:
-  scarto_max_piattaforma_vs_backend_pct: 10
+  scarto_max_piattaforma_vs_backend_pct: 10       # oltre: giallo
+  scarto_rosso_piattaforma_vs_backend_pct: 30     # oltre: rosso
+  rapporto_rosso_piattaforma_su_backend: 2        # piattaforma >= 2x backend: deduplica rotta, rosso
+  finestra_riconciliazione_giorni: 30
+  # E-commerce: Google Ads (attribuzione data-driven, visualizzazioni, cross-device) contro GA4
+  # (ultimo clic non diretto). Uno scarto del 20-50% è normale.
+  scarto_giallo_piattaforma_vs_ga4_pct: 50        # oltre: giallo, da far controllare
+  rapporto_rosso_piattaforma_su_ga4: 2            # Google >= 2x GA4: doppio conteggio, rosso
+  giorni_recenti: 7                               # periodo recente per l'andamento conversioni
+  calo_conversioni_rosso_pct: 70                  # ultimi 7 giorni vs prima: oltre, rosso
+  zero_conversioni_se_spesa_oltre_cpa_x: 2        # zero conversioni ieri è rosso se spesa >= 2 CPA
+  crm_max_giorni_senza_caricamento: 7             # oltre: la qualità dal CRM non arriva più, rosso
+  quota_conversioni_non_lead_giallo_pct: 5        # conversioni contate che non sono lead
+  quota_conversioni_non_lead_rosso_pct: 30
+  calo_tasso_qualificati_rosso_pct: 30            # contratti / lead (export CRM) o qualificati / lead (offline), recente vs prima
+  # Nel CRM la fase è quella attuale: i lead recenti sono ancora aperti. La qualità si confronta
+  # solo su lead "maturi" e su finestre lunghe (i contratti sono pochi).
+  qualita_giorni_maturazione: 30
+  qualita_finestra_giorni: 30
+  qualita_confronto_giorni: 90
+  qualita_min_lead: 50
+  causa_quota_conversioni_min_pct: 50             # un oggetto in pausa "spiega" il crollo se portava almeno metà delle conversioni
+  scarto_offline_vs_crm_giallo_pct: 20            # qualificati nel CRM non caricati sulla piattaforma
   copertura_capi_min_pct: 80
   calo_consenso_alert_punti: 10
   customer_match_max_giorni: 30
+  customer_match_dimensione_min: 1000        # sotto questa dimensione le piattaforme la usano poco o non la usano
+  customer_match_match_rate_min_pct: 30
+  offline_upload_max_giorni: 7               # import CRM fermo da più giorni = rosso se gli obiettivi lo usano
+  offline_match_rate_min_pct: 50
+  riconciliazione_su: conversione_di_linea   # non sul totale conversioni (doppi conteggi, YouTube, C2B); su Meta per dominio del pixel
+  evento_lead_per_dominio: true              # rosso se un evento lead usato per ottimizzare conta più siti o paesi
+  tracciamento_verifica_max_giorni: 90       # lo stato del tracciamento inserito a mano vale 90 giorni, poi torna «da verificare» (proposta)
+
+# Qualità dei lead dal CRM (prova Rattix 24/11/2026). Il KPI dell'advertiser è il costo per lead avanzato,
+# non il CPL della piattaforma. Collegamento alle campagne via utm; ad set e annunci solo con utm_content.
+qualita_crm:
+  kpi: costo_per_lead_avanzato
+  finestra_matura_giorni: [28, 210]          # lead creati tra 7 mesi e 4 settimane fa: il CRM ha avuto tempo di farli avanzare
+  finestra_recente_giorni: 30                # solo lead e avanzati: i vinti sono ancora pochi
+  lead_crm_min_mese_per_giudicare: 30
+  avanzati_min_mese_per_giudicare: 10
+  vendite_min_per_costo_per_vendita: 10      # sotto: solo indicativo, sempre con intervallo di confidenza al 95%
+  copertura_spesa_abbinata_min_pct: 85       # sotto: segnalare la spesa senza utm prima di giudicare
+  avviso_lead_senza_utm: true                # se i lead senza utm chiudono più del pagato, i tassi del pagato sono sottostimati
+  stato_avanzato: storico                    # usare "mai avanzato" o la data di avanzamento, non lo stato di oggi
 
 volume:
-  conversioni_min_mese_per_campagna: 30
+  conversioni_min_mese_per_campagna: 30   # valore di riserva, se la strategia non è sotto
+  conversioni_min_mese:                   # per piattaforma e strategia di offerta (proposta, da calibrare)
+    google:
+      MAXIMIZE_CONVERSIONS: 15            # senza target: l'algoritmo regge con meno dati
+      TARGET_CPA: 30                      # anche Max conversioni con un CPA target
+      MAXIMIZE_CONVERSION_VALUE: 15       # senza target
+      TARGET_ROAS: 30                     # anche Max valore con un ROAS target
+    meta: 30                              # per campagna; Meta esce dall'apprendimento con ~50 a settimana per ad set
   giorni_min_prima_di_giudicare: 7
+
+# Scarto dalla media dell'account: si usa al posto delle soglie fisse quando
+# una metrica cambia molto per stagionalità o volume. Vale per ogni metrica
+# confrontata "con il periodo precedente" (CTR, conv. rate, CPA, ROAS, CPM).
+baseline:
+  finestra_settimane: 4               # media mobile delle ultime 4 settimane
+  granularita: settimana              # mai giornaliera: sugli account piccoli è solo rumore
+  scarto_attenzione_pct: 30
+  z_score_critico: 3
+  deviazione_min_pct_della_media: 5   # evita z-score enormi su variazioni minime quando le settimane sono molto simili
+  stato_critico_richiede: [scarto, z]  # critico solo con scarto e z-score insieme; uno solo = attenzione
+  conta_la_direzione: true            # un miglioramento oltre soglia è "meglio della media", non un allarme
+  controllo_impression_min_pct: 30    # se le impression calano oltre il 30%, CTR e tassi non si giudicano da soli
+  solo_sopra_volume_min: true         # sotto volume.conversioni_min_mese_per_campagna non si giudica
+
+# Fasce rispetto al pareggio, calcolato dai dati economici del cliente
+# (config/clienti/<cliente>.yaml, blocco economia). Il pareggio vince sul target
+# scritto a mano se il target è sotto il pareggio.
+valore:
+  rosso_sotto_pareggio: true          # ROAS sotto il pareggio, o CPA sopra il CPA di pareggio
+  giallo_entro_pareggio_piu_pct: 20   # ROAS tra pareggio e pareggio +20% (o CPA tra -20% e pareggio)
+  ordini_min: 30                      # e-commerce: ordini GA4 nel periodo sotto i quali la campagna non si giudica (copilota.value)
+
+# Spesa senza risultati: voce di briefing che propone una pausa, non un alert.
+spesa_senza_conversioni:
+  oggetti: [annuncio, gruppo_annunci, ad_set]
+  spesa_min_multiplo_cpa_target: 3    # senza target: CPA della linea, solo campagne a conversione (non dell'account)
+  giorni: 7
+  solo_obiettivo_conversione: true    # traffico, notorietà, interazione e video non entrano
+  escludi: [brand, in_apprendimento, in_test]
 
 creativita_semaforo:          # confronto di ogni concept con i suoi primi 7 giorni
   troppo_presto:
     giorni_attivo_max: 7
     oppure_in_apprendimento: true
+    tranne_apprendimento_oltre_giorni: 7   # in apprendimento da più di 7 giorni per modifiche ripetute: si giudica comunque
   prepara_cambio:
     ctr_calo_dal_picco_pct: 20
     frequenza_7g_in_salita: true
@@ -25,23 +105,100 @@ creativita_semaforo:          # confronto di ogni concept con i suoi primi 7 gio
     cpa_oltre_target_pct: 20
     giorni_consecutivi: 3
   nota: "CPM in salita con CTR stabile = asta/stagionalità, non affaticamento"
+  frequenza_max_7g: 3            # oltre: prepara il cambio anche se il CTR regge (confermato 2026-11-22)
+  salita_pct: 10                 # "in salita" = ultimi 7 giorni oltre il 10% sopra il periodo di confronto
+  impressioni_min_finestra: 1000 # sotto, CTR troppo rumoroso: "dati insufficienti"
+  attivo_se_spesa_ultimi_giorni: 3
+
+posizionamenti:                       # reti Google e posizionamenti Meta, letti dentro ogni campagna
+  spesa_min_per_giudicare_multiplo_cpa: 3   # sotto 3× il CPA della campagna il posizionamento non si giudica
+  quota_spesa_su_quota_risultati_max: 2     # spende più del doppio della sua quota di risultati → da guardare
+  cpa_oltre_media_campagna_pct: 50          # e CPA oltre +50% sulla media della campagna → proposta di esclusione
+  prima_verifica_formato: true              # se il posizionamento non ha il formato giusto (es. 9:16), si propone l'asset
+
+meta:
+  frequenza_7g:                       # secondo indizio del semaforo, mai da sola
+    attenzione: 2.5
+    critica: 3.5
+    retargeting:                      # nel retargeting una frequenza più alta è normale, ma non senza limite
+      attenzione: 5
+      critica: 7
+    tipo_pubblico_da: pubblici        # prospecting o retargeting si ricava da pubblici ed esclusioni, non dal nome
 
 creativita_diversita:
   concept_min_per_campagna: 6
+  angoli_min_per_campagna: 3     # concept diversi con lo stesso messaggio non sono diversità
+  formati_min_per_campagna: 2
   quota_spesa_max_singolo_concept_pct: 50
 
-google:
-  impression_share_persa_budget_alert_pct: 20
-  target_troppo_alto_se_budget_speso_sotto_pct: 70
+selezione:                       # passo 2 della pipeline: quali campagne guardare (docs/pipeline.md)
+  tolleranza_target_pct: 10      # sotto target se il CPA supera il target di oltre il 10%
+  quota_persa_budget_min_pct: 20 # opportunità di scala: in target e perde almeno il 20% per budget
+  spesa_min: 300                 # sotto questa spesa nella finestra la campagna non si guarda
+  frequenza_max_mese: 6          # frequenza sulla finestra di 30 giorni oltre cui segnalare (bozza)
+  passo_budget_pct: 20           # effetto atteso calcolato su un aumento di budget consentito (regola budget_giornaliero)
 
-post_click:
+campagne:                        # giudizio delle campagne contro i KPI dello specialist
+  lead_min: 30                   # sotto, troppo pochi lead per giudicare la campagna
+  quota_spesa_min_pct: 10        # pesa almeno il 10% della spesa: vale la pena segnalarla
+  tolleranza_kpi_pct: 10         # si segnala quando supera il KPI di oltre il 10% (confermato 2026-11-22)
+  tolleranza_volume_pct: 10      # lead del mese sotto il volume richiesto di oltre il 10%
+  utm_non_abbinati_min_lead: 50  # lead con UTM di campagne non presenti nel periodo: solo informazione (campagne chiuse o rinominate)
+
+google:
+  consolidamento:                     # regola completa in fasi/03_analisi_google_meta.md
+    sotto_volume: volume.conversioni_min_mese_per_campagna   # 30: regola pratica, Google per tCPA/tROAS chiede meno; tarare sullo storico
+    gruppo_deve_superare_volume: true # se anche insieme restano sotto soglia, non si propone (si segnala il volume basso)
+    stessi:                           # condizioni per stare nello stesso gruppo
+      - tipo_campagna                 # Search con Search, PMax con PMax
+      - conversione_ottimizzazione    # confrontando le azioni dentro gli obiettivi personalizzati, non solo il nome
+      - paese_lingua
+      - linea                         # es. MOTO_B2C con MOTO_B2C
+    scarto_cpa_max_pct: 30            # CPA (o ROAS) di ogni campagna entro ±30% della media del gruppo
+    mai:                              # esclusi dal consolidamento
+      - brand
+      - in_test
+      - in_apprendimento
+      - budget_separato_concordato    # da dichiarare nel file cliente
+    linea_piccola: un_solo_canale     # se una linea resta sotto soglia anche accorpando, proporre un solo canale (decisione business)
+  impression_share_persa_budget_alert_pct: 20
+  limitata_budget_cpa_sotto_media_funnel_pct: 20   # persa per budget sopra soglia e CPA (o costo per avanzato) 20% sotto il funnel → più budget
+  target_troppo_alto_se_budget_speso_sotto_pct: 70
+  budget_speso_calcolo: giornaliero   # con budget cambiati nel periodo, quota spesa giorno per giorno
+  pmax_sovrapposte: segnala           # più PMax sulla stessa linea o feed: finding per la vista business, la prova è un esperimento
+  campagne_attive_spesa_zero_giorni: 30
+
+# Rispetto delle regole di modifica nello storico (change_event Google, activity log Meta).
+storico_modifiche:
+  segnala_budget_oltre_pct: 20        # stesse soglie di regole.yaml → budget_giornaliero
+  segnala_modifiche_ad_set_7g: 3      # oltre 3 modifiche in 7 giorni: l'apprendimento non finisce mai
+
+post_click:                            # copilota.postclick: quadranti e calo improvviso sono attivi
+  mediana_per: [tipo_campagna, obiettivo, tipo_pubblico]   # obiettivo: mai una mediana unica dell'account; brand escluso. Oggi il codice usa solo il tipo campagna
+  clic_min_per_giudicare: 100          # clic negli ultimi 30 giorni; sotto, la campagna non si giudica
+  campagne_min_per_mediana: 3          # servono almeno 3 campagne dello stesso tipo per la mediana
+  giorni_recenti: 7                    # calo improvviso: ultimi 7 giorni...
+  giorni_confronto: 21                 # ...contro le 3 settimane prima
+  ctr_stabile_max_variazione_pct: 15   # CTR "stabile" = variazione entro ±15%
+  giorni_ritardo_conversioni: 3        # gli ultimi 3 giorni si saltano: le conversioni arrivano in ritardo
+  conversioni_min_confronto: 15        # nelle 3 settimane di confronto; sotto, il tasso è troppo rumoroso
+  campagne_max_nel_ticket: 8           # un ticket per account: le prime 8 campagne, poi "e altre N"
   ctr_alto_vs_mediana_pct: 20          # sopra la mediana dell'account di almeno il 20%
   conv_rate_basso_vs_mediana_pct: 30   # sotto la mediana dell'account di almeno il 30%
+  # non ancora attive: servono dati che oggi non estraiamo (visite alla landing Meta, CrUX, device)
   rapporto_lp_view_su_clic_min_pct: 70 # Meta: visualizzazioni landing / clic sul link
+  rapporto_lp_view_solo_con_capi: true # con pixel solo browser e consenso il rapporto è sottostimato: non giudicare
   calo_conv_rate_improvviso_pct: 30    # in 7 giorni con CTR stabile
   lcp_mobile_max_s: 2.5
   inp_mobile_max_ms: 200
   conv_mobile_vs_desktop_min_pct: 50
+  clarity:                             # confronto con la mediana delle landing a pagamento dell'account
+    quick_back_alto_vs_mediana_pct: 30
+    rage_click_alto_vs_mediana_pct: 50
+    dead_click_alto_vs_mediana_pct: 50
+    scroll_medio_basso_vs_mediana_pct: 30
+    errori_js_sessioni_max_pct: 5      # sessioni con almeno un errore JavaScript
+    sessioni_min_per_landing: 200      # sotto questo volume non si giudica
 
 test:
   confidenza_min_pct: 90
@@ -50,6 +207,52 @@ test:
   conversioni_min_per_variante: 100
   differenza_minima_rilevabile_max_pct: 15   # se il test non può rilevare almeno il 15%, non proporlo
 
+apprendimento:                          # apprendimento bloccato (regola apprendimento_bloccato)
+  meta_max_giorni: 14                   # oltre, un ad set in apprendimento non è più da proteggere (SearchOn)
+  meta_risultati_settimana: 50          # ufficiale Meta: circa 50 risultati nella settimana dopo l'ultima modifica significativa
+  google_max_giorni: 7                  # ufficiale Google: lo stato «Apprendimento» dura al massimo 7 giorni
+
+registro:
+  riproponi_scartate_dopo_giorni: 60
+
+briefing:                               # fase 05: quante attività vede l'advertiser
+  max_attivita_account: 6               # al giorno per account; le altre aspettano (in «In attesa»)
+  # ordine: prima la priorità, poi dal macro al micro (account → campagna → creatività)
+  ordine_moduli: [Segnali, Vincoli, Valore, Post-click, Creatività]
+
+diagnosi_chat:                          # diagnosi fatte in chat con Claude e salvate nel Copilota
+  valida_giorni: 30                     # oltre, la diagnosi torna «da fare con Claude»    # un'attività del Copilota scartata torna dopo 60 giorni, se è ancora vera
+
 misurazione:
   quota_brand_in_pmax_alert_pct: 15
   quota_clienti_esistenti_meta_alert_pct: 25
+
+esito:                                  # esito delle modifiche applicate (fase 05, copilota.outcome)
+  # i giorni prima/dopo sono quelli di verifica della voce del registro (check_after_days)
+  variazione_min_pct: 10                # differenza con il resto dell'account sotto il 10% = "nessun effetto"
+  conversioni_min_per_giudicare: 30     # prima e dopo, sulla campagna; sotto = "non giudicabile"
+  giorni_dati_min_pct: 50               # servono dati per almeno metà dei giorni dopo la modifica
+
+awareness:                              # scala awareness (fase 04). Obiettivi per cliente in config/clienti/<cliente>.yaml
+  attenzione_migliorata_pct: 10         # CPM video in calo o ThruPlay per € in salita di almeno il 10% sul riferimento
+  ricerca_brand_ferma_sotto_pct: 5      # clic sulle ricerche brand cresciuti meno del 5% sul riferimento
+  mesi_min_prima_di_giudicare: 2
+  nota: "Attenzione su e ricerca brand ferma = awareness che non lavora. L'attenzione non si legge mai da sola"
+
+# Fase del funnel di ogni campagna (copilota.classify), letta su più livelli: nome, obiettivo
+# della piattaforma, tipo di campagna e strategia. Il nome conferma, ma non decide da solo.
+funnel:
+  fasi:                                   # ordine dall'alto al basso del funnel
+    UF: {nome: "Notorietà", giudica_su: "copertura, costo per mille, visualizzazioni e ricerche del brand", costo_per_conversione: false}
+    MF: {nome: "Considerazione", giudica_su: "visite, clic e costo per lead, confrontato solo con altre campagne di considerazione", costo_per_conversione: true}
+    LF: {nome: "Conversione", giudica_su: "costo per lead qualificato dal CRM o ROAS sul margine", costo_per_conversione: true}
+  # Fase che viene dall'obiettivo, quando il nome non c'è o non si legge
+  da_obiettivo:
+    google: {VIDEO: UF, DISPLAY: MF, DEMAND_GEN: MF, DISCOVERY: MF, SEARCH: LF, PERFORMANCE_MAX: LF, SHOPPING: LF}
+    meta: {OUTCOME_AWARENESS: UF, REACH: UF, BRAND_AWARENESS: UF, VIDEO_VIEWS: UF, OUTCOME_ENGAGEMENT: MF, POST_ENGAGEMENT: MF, OUTCOME_TRAFFIC: MF, LINK_CLICKS: MF, OUTCOME_LEADS: LF, LEAD_GENERATION: LF, OUTCOME_SALES: LF, CONVERSIONS: LF}
+  strategie_notorieta: [TARGET_CPV, TARGET_CPM, MANUAL_CPV, MANUAL_CPM]   # con queste la campagna è di notorietà, qualunque sia il tipo
+  # Nome e obiettivo in contrasto: il nome dice conversione ma l'obiettivo non cerca conversioni
+  # (o il contrario di due fasi). Proposta da calibrare: MF con obiettivo lead è normale (prospecting).
+  contrasto_se_distanza_fasi: 2
+  contrasto_lf_senza_obiettivo_conversione: true
+
