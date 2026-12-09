@@ -288,7 +288,9 @@ class GoogleAdsApiGateway:  # pragma: no cover - richiede credenziali e rete
     def __init__(self, config: dict):
         from google.ads.googleads.client import GoogleAdsClient
 
-        self.client = GoogleAdsClient.load_from_dict(config)
+        from copilota.gads_api import API_VERSION
+
+        self.client = GoogleAdsClient.load_from_dict(config, version=API_VERSION)
 
     def _query(self, customer_id: str, gaql: str) -> list:
         svc = self.client.get_service("GoogleAdsService")
@@ -353,14 +355,17 @@ def gateway_from_env() -> Gateway | None:  # pragma: no cover - richiede credenz
     """Gateway di scrittura dalle variabili d'ambiente, o None se non configurato."""
     import os
 
-    keys = {"developer_token": "GOOGLE_ADS_WRITE_DEVELOPER_TOKEN",
-            "client_id": "GOOGLE_ADS_WRITE_CLIENT_ID",
+    # dal 9/9/2026 il developer token non serve più (vedi gads_api.reader_from_env)
+    keys = {"client_id": "GOOGLE_ADS_WRITE_CLIENT_ID",
             "client_secret": "GOOGLE_ADS_WRITE_CLIENT_SECRET",
             "refresh_token": "GOOGLE_ADS_WRITE_REFRESH_TOKEN",
             "login_customer_id": "GOOGLE_ADS_WRITE_LOGIN_CUSTOMER_ID"}
     cfg = {k: os.environ.get(v) for k, v in keys.items()}
     if not all(cfg.values()):
         return None
+    token = os.environ.get("GOOGLE_ADS_WRITE_DEVELOPER_TOKEN")
+    if token:
+        cfg["developer_token"] = token
     return GoogleAdsApiGateway({**cfg, "use_proto_plus": True})
 
 

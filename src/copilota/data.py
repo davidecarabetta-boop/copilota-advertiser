@@ -109,6 +109,13 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         # e-commerce: su cosa è calcolato il valore delle conversioni (profitto | fatturato)
         "value_basis": str,
     },
+    # Termini di ricerca Google (Search) nel periodo, per campagna: servono alla proposta
+    # negative_dai_termini. Le PMax hanno un'altra fonte (campaign_search_term_insight).
+    "ga_search_terms": {
+        "account_id": str, "campaign_id": str, "campaign_name": str, "search_term": str,
+        "status": str, "date_from": date.fromisoformat, "date_to": date.fromisoformat,
+        "impressions": int, "clicks": int, "cost": float, "conversions": float,
+    },
     # Registro delle proposte (passo 4-5 della pipeline): dalla proposta alla verifica.
     # stato: proposta | approvata | scartata | applicata | verificata
     # tipo: modifica | da_non_toccare (blocco fino a `until`) | verifica (controllo da fare)

@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Copilota Advertiser - SearchOn"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "google-ads>=27",
+  "google-ads>=34",
   "facebook-business>=21",
   "google-cloud-bigquery>=3.25",
   "google-cloud-secret-manager>=2.20",
