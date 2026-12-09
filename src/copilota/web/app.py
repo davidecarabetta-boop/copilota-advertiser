@@ -920,6 +920,7 @@ def execution_page(request: Request, slug: str, preview_id: str, msg: str | None
         "what": executor.describe(p), "active": r.get("scrittura_attiva") is True,
         "typed": p["action"] in (r.get("conferma_scritta") or []),
         "four_eyes": p["action"] in (r.get("quattro_occhi") or []),
+        "ch": next(iter(apply.changes(entry)), {}) if entry else {},
     }, nav="dafare")
 
 

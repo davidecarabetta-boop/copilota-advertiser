@@ -102,7 +102,7 @@ def test_prepare_only_validates(folder):
     ({"decided_by": ""}, "manca chi ha approvato"),
     ({"to": 200}, "oltre il limite del 20%"),
     ({"n": 2}, "una sola modifica"),
-    ({"typ": "negative_keyword"}, "non sa applicare"),
+    ({"typ": "sitelink"}, "non sa applicare"),
     ({"typ": "status", "frm": "Enabled", "to": "Removed"}, "mai eliminare"),
 ])
 def test_prepare_refuses(folder, kw, why):
@@ -259,3 +259,105 @@ def test_only_specialist_and_senior_roles():
     assert not roles.needs_approval("Advertiser") and not roles.needs_approval("")
     assert roles.needs_approval("Specialist") and roles.needs_approval("Senior")
     assert roles.decode(roles.encode(User("Anna", "advertiser")), Path("/non/esiste")) is None
+
+
+# ---------- negative e annunci nuovi ----------
+
+NEG = {"type": "negative_keyword", "campaign_id": "g2", "campaign": "Search",
+       "keywords": [{"text": "noleggio", "match": "phrase"}, {"text": "usato", "match": "exact"}]}
+RSA = {"type": "new_rsa", "campaign_id": "g2", "campaign": "Search", "ad_group": "Auto",
+       "headlines": ["Auto nuove", "Prezzo chiaro", "Consegna rapida"],
+       "descriptions": ["Scegli la tua auto online.", "Preventivo in 24 ore."],
+       "path1": "auto", "path2": "", "final_url": "https://example.com/auto"}
+
+
+class StateGateway(FakeGateway):
+    def __init__(self, state):
+        super().__init__()
+        self.state = state
+
+    def current(self, customer_id, change):
+        return dict(self.state)
+
+
+def add_create(folder, ch, eid="C-1"):
+    e = entry(eid=eid, decides="")
+    e["change"] = json.dumps([ch])
+    register.add(folder, e)
+    return eid
+
+
+def test_negatives_prepare_with_fingerprint(folder):
+    gw = StateGateway({"value": "3 negative già nella campagna", "negatives": ["gratis"],
+                       "active_keywords": ["auto nuove"]})
+    p = executor.prepare(folder, add_create(folder, NEG), gw, "Claude", NOW, CTX)
+    assert p["before"] == "3 negative già nella campagna"
+    assert p["after"].startswith("2 negative #") and gw.real_writes == []
+
+
+@pytest.mark.parametrize("state,why", [
+    ({"value": "", "negatives": [], "active_keywords": ["Noleggio"]}, "keyword attive"),
+    ({"value": "", "negatives": ["noleggio", "usato"], "active_keywords": []}, "già tutte"),
+])
+def test_negatives_refused_on_google_state(folder, state, why):
+    with pytest.raises(executor.Refused, match=why):
+        executor.prepare(folder, add_create(folder, NEG), StateGateway(state), "Claude", NOW,
+                         CTX)
+
+
+@pytest.mark.parametrize("change,state,why", [
+    ({**RSA, "headlines": ["Solo uno", "Due"]}, {"ad_group_found": True}, "2 titoli"),
+    ({**RSA, "final_url": "http://x.it"}, {"ad_group_found": True}, "https"),
+    (RSA, {"value": "gruppo non trovato", "ad_group_found": False}, "non c'è"),
+    (RSA, {"value": "3", "ad_group_found": True, "rsa_count": 3}, "massimo"),
+])
+def test_new_rsa_refusals(folder, change, state, why):
+    with pytest.raises(executor.Refused, match=why):
+        executor.prepare(folder, add_create(folder, change), StateGateway(state), "Claude",
+                         NOW, CTX)
+
+
+def test_new_rsa_allowed_with_red_signals_but_budget_not(folder):
+    red = executor.Context(today=NOW.date(), signals_blocking=True)
+    gw = StateGateway({"value": "1 annunci adattabili nel gruppo", "ad_group_found": True,
+                       "rsa_count": 1})
+    assert executor.prepare(folder, add_create(folder, RSA), gw, "Claude", NOW, red)
+    register.add(folder, entry())
+    with pytest.raises(executor.Refused, match="rossi"):
+        executor.prepare(folder, "X-1", FakeGateway(), "Claude", NOW, red)
+
+
+def test_create_confirm_applies_once_and_detects_changes(folder, writing_on):
+    gw = StateGateway({"value": "1 annunci adattabili nel gruppo", "ad_group_found": True,
+                       "rsa_count": 1})
+    p = executor.prepare(folder, add_create(folder, RSA), gw, "Claude", NOW, CTX)
+    gw.state["value"] = "2 annunci adattabili nel gruppo"  # qualcuno ne ha aggiunto uno
+    with pytest.raises(executor.Refused, match="cambiato"):
+        executor.confirm(folder, p["id"], SPEC, "", gw, NOW, CTX, via="app",
+                         reauthenticated=True)
+    assert gw.real_writes == []
+    gw.state["value"] = "1 annunci adattabili nel gruppo"
+    p = executor.prepare(folder, "C-1", gw, "Claude", NOW, CTX)
+    done = executor.confirm(folder, p["id"], SPEC, "", gw, NOW, CTX, via="app",
+                            reauthenticated=True)
+    assert done["status"] == "applicata" and len(gw.real_writes) == 1
+
+
+def test_confirm_page_shows_the_new_ad_texts(folder):
+    from fastapi.testclient import TestClient
+
+    from copilota.web.app import app
+
+    add_create(folder, RSA)
+    gw = StateGateway({"value": "1 annunci adattabili nel gruppo", "ad_group_found": True,
+                       "rsa_count": 1})
+    app.state.data_root, app.state.google_gateway = folder.parent, gw
+    try:
+        c = TestClient(app)
+        c.post("/entra", data={"name": "Sara", "role": "specialist"})
+        r = c.post("/a/demo/1000000001/registro/C-1/anteprima", follow_redirects=False)
+        page = c.get(r.headers["location"]).text
+        assert "Prezzo chiaro" in page and "in pausa" in page and "riscrivi" not in page
+        assert gw.real_writes == []
+    finally:
+        del app.state.data_root, app.state.google_gateway

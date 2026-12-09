@@ -17,7 +17,7 @@ guardrail:
   blocco_se_segnali_rossi: true          # con dati rotti (rosso bloccante) l'unica azione ammessa è aprire un ticket; gli altri rossi diventano attività (decisione 2026-11-22)
   # Segnali rossi (prova 00b Rattix, 24/11/2026: il blocco totale fermava per sempre gli account lead gen senza CRM).
   # Con il rosso si apre sempre il ticket; restano ammesse solo le azioni che non insegnano niente di nuovo all'algoritmo.
-  segnali_rossi:                              # cosa resta ammesso con un rosso bloccante; non ancora letto dal codice (oggi: solo il ticket)
+  segnali_rossi:                              # cosa resta ammesso con un rosso bloccante; letto dall'esecutore Google (ammesse)
     bloccate: [strategia_obiettivo_valore, target_offerta, budget_giornaliero, struttura_campagne, esclusioni_pubblico_posizionamenti, esperimenti_test, brand_exclusion, cambio_url_finale]
     ammesse: [pausa_riattivazione, negative_keyword, aggiunta_creativita_asset, nuovo_rsa, miglioramenti_advantage_creative]   # pausa_riattivazione: solo la pausa
     riattivazione: serve_senior                # riattivare un oggetto spento richiede il senior finché il rosso resta
@@ -696,11 +696,16 @@ esecuzione:
   # nel server dell'app (Secret Manager), mai sul PC dell'advertiser.
   vietato_a_claude: ["/esegui/", "executor.confirm", "confirm(", "GOOGLE_ADS_WRITE_"]
   # Tipi di modifica che l'esecutore conosce (colonna `change` del registro) e azione di riferimento.
-  # Tutto il resto (negative, annunci, asset, esclusioni, strategie) NON si applica da qui.
+  # Tutto il resto (asset, esclusioni, strategie, modifiche agli annunci esistenti) NON si
+  # applica da qui. Negative e annunci nuovi: stessi limiti del file per Editor (editor.rsa,
+  # editor.negative_max_per_voce); le negative non devono coprire keyword attive della campagna;
+  # l'annuncio nasce sempre in pausa, al massimo 3 per gruppo (limite di Google).
   tipi:
     budget_daily: budget_giornaliero
     target_cpa: target_offerta
     status: struttura_campagne       # pausa o riattivazione di una campagna: serve il senior
+    negative_keyword: negative_keyword   # negative di campagna (aggiunta, mai rimozione)
+    new_rsa: nuovo_rsa               # annuncio adattabile nuovo, sempre in pausa
 
 # ---------------------------------------------------------------------------------------------
 # FILE PER GOOGLE ADS EDITOR (decisione 2026-12-06, src/copilota/editor_csv.py).

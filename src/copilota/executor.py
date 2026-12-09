@@ -124,7 +124,11 @@ def check(entry: Row, log: list[Row], executions: list[Row], ctx: Context,
     rule = (regole.get("azioni") or {}).get(action) or {}
     if rule.get("livello") == "vietato":
         raise Refused("Azione vietata da regole.yaml.")
-    if not ch.get("campaign_id") or ch.get("from") is None or ch.get("to") is None:
+    if ch["type"] in CREATES:
+        if not ch.get("campaign_id"):
+            raise Refused("La modifica nel registro è incompleta: manca la campagna.")
+        _validate_create(ch, regole)
+    elif not ch.get("campaign_id") or ch.get("from") is None or ch.get("to") is None:
         raise Refused("La modifica nel registro è incompleta (campagna, da, a).")
     if ch["type"] in ("budget_daily", "target_cpa"):
         before, after = _num(ch["from"]), _num(ch["to"])
@@ -155,11 +159,66 @@ def check(entry: Row, log: list[Row], executions: list[Row], ctx: Context,
     if max_day and len(done_today) >= max_day:
         raise Refused(f"Oggi su questo account sono già state applicate {len(done_today)} "
                       "modifiche: è il massimo.")
-    if ctx.signals_blocking:
+    allowed_red = ((regole.get("guardrail") or {}).get("segnali_rossi") or {}).get("ammesse") or []
+    if ctx.signals_blocking and action not in allowed_red:
         raise Refused("I Segnali dell'account sono rossi: prima si risolve il ticket.")
     if ctx.learning_or_test and ch["campaign_id"] in ctx.learning_or_test:
         raise Refused("La campagna è in apprendimento o in un test: non si tocca.")
     return ch, action
+
+
+# Modifiche che aggiungono qualcosa senza cambiare un valore: niente «da → a», l'anteprima
+# fissa lo stato attuale (prima) e l'impronta di quello che si aggiunge (dopo).
+CREATES = ("negative_keyword", "new_rsa")
+MAX_RSA_PER_GROUP = 3   # limite di Google: annunci adattabili attivi o in pausa per gruppo
+
+
+def _validate_create(ch: dict, regole: dict) -> None:
+    """Gli stessi controlli del file per Editor (limiti in regole.yaml → editor)."""
+    from copilota import editor_csv
+
+    r = regole.get("editor") or {}
+    row = {**ch, "campaign": ch.get("campaign") or ch["campaign_id"]}
+    if ch["type"] == "new_rsa":
+        editor_csv._rsa_rows(row, r)
+    else:
+        editor_csv._negative_rows(row, r)
+
+
+def fingerprint(ch: dict) -> str:
+    """Impronta della modifica: se la voce cambia dopo l'anteprima, cambia anche questa."""
+    import hashlib
+
+    body = {k: v for k, v in ch.items() if k not in ("from", "to")}
+    digest = hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False).encode())
+    return f"{_summary(ch)} #{digest.hexdigest()[:10]}"
+
+
+def _summary(ch: dict) -> str:
+    if ch["type"] == "negative_keyword":
+        return f"{len(ch.get('keywords') or [])} negative"
+    if ch["type"] == "new_rsa":
+        return (f"nuovo annuncio in pausa: {len(ch.get('headlines') or [])} titoli, "
+                f"{len(ch.get('descriptions') or [])} descrizioni")
+    return str(ch.get("to"))
+
+
+def _check_create_state(ch: dict, cur: dict) -> None:
+    """Controlli sullo stato letto da Google prima di aggiungere."""
+    if ch["type"] == "negative_keyword":
+        new = {k["text"].strip().lower() for k in ch["keywords"]}
+        blocked = sorted(new & {k.lower() for k in cur.get("active_keywords") or []})
+        if blocked:
+            raise Refused("Queste negative bloccherebbero keyword attive della campagna: "
+                          + ", ".join(blocked[:5]) + ". Si decide col senior.")
+        if new <= {k.lower() for k in cur.get("negatives") or []}:
+            raise Refused("Queste negative ci sono già tutte nella campagna.")
+    else:
+        if not cur.get("ad_group_found"):
+            raise Refused("Il gruppo di annunci non c'è in questa campagna, o è rimosso.")
+        if (cur.get("rsa_count") or 0) >= MAX_RSA_PER_GROUP:
+            raise Refused(f"Il gruppo ha già {cur['rsa_count']} annunci adattabili, il massimo "
+                          "di Google: prima se ne mette in pausa o si toglie uno, a mano.")
 
 
 def _same(a: Any, b: Any) -> bool:
@@ -171,6 +230,8 @@ def _same(a: Any, b: Any) -> bool:
 
 def _read_current(gateway: Gateway, entry: Row, ch: dict) -> Any:
     cur = gateway.current(entry["account_id"], ch)
+    if ch["type"] in CREATES:
+        _check_create_state(ch, cur)
     if cur.get("shared"):
         raise Refused("Il budget è condiviso con altre campagne: cambiarlo le tocca tutte. "
                       "Si fa a mano col senior.")
@@ -190,14 +251,16 @@ def prepare(folder: Path, entry_id: str, gateway: Gateway, prepared_by: str, now
     executions = _read(folder)
     ch, action = check(entry, register.read(folder), executions, ctx)
     current = _read_current(gateway, entry, ch)
-    if not _same(current, ch["from"]):
+    if ch["type"] not in CREATES and not _same(current, ch["from"]):
         raise Refused(f"Su Google il valore attuale è {current}, non {ch['from']} come nella "
                       "voce: qualcosa è cambiato. Va rifatta la proposta.")
+    before, after = ((str(current), fingerprint(ch)) if ch["type"] in CREATES
+                     else (str(ch["from"]), str(ch["to"])))
     gateway.mutate(entry["account_id"], ch, validate_only=True)  # Google la valida e basta
     row = {"id": secrets.token_urlsafe(12), "entry_id": entry_id,
            "account_id": entry["account_id"], "campaign_id": ch["campaign_id"],
-           "change_type": ch["type"], "action": action, "before": str(ch["from"]),
-           "after": str(ch["to"]), "prepared_by": prepared_by, "created_at": now,
+           "change_type": ch["type"], "action": action, "before": before,
+           "after": after, "prepared_by": prepared_by, "created_at": now,
            "expires_at": now + timedelta(minutes=r.get("anteprima_valida_minuti", 15)),
            "confirmed_by": "", "confirmed_at": None, "status": "anteprima", "message": ""}
     # una sola anteprima aperta per voce: le vecchie scadono
@@ -248,11 +311,13 @@ def confirm(folder: Path, preview_id: str, user, typed: str, gateway: Gateway, n
                       "Deve confermare un'altra persona.")
     if action in (r.get("conferma_scritta") or []) and not _same(typed, p["after"]):
         raise Refused(f"Per confermare riscrivi il valore nuovo ({p['after']}).")
-    if not _same(ch["from"], p["before"]) or not _same(ch["to"], p["after"]):
+    changed = (fingerprint(ch) != p["after"] if ch["type"] in CREATES
+               else not _same(ch["from"], p["before"]) or not _same(ch["to"], p["after"]))
+    if changed:
         close("rifiutata", "la voce è cambiata dopo l'anteprima")
         raise Refused("La voce è cambiata dopo l'anteprima: rifalla.")
     current = _read_current(gateway, entry, ch)
-    if not _same(current, p["before"]):
+    if str(current) != p["before"] if ch["type"] in CREATES else not _same(current, p["before"]):
         close("rifiutata", f"valore cambiato su Google: {current}")
         raise Refused(f"Su Google il valore ora è {current}: qualcuno l'ha cambiato dopo "
                       "l'anteprima. Non applico niente.")
@@ -276,7 +341,8 @@ def confirm(folder: Path, preview_id: str, user, typed: str, gateway: Gateway, n
 
 def describe(p: Row) -> str:
     labels = {"budget_daily": "Budget giornaliero", "target_cpa": "CPA target",
-              "status": "Stato"}
+              "status": "Stato", "negative_keyword": "Negative di campagna",
+              "new_rsa": "Annuncio adattabile"}
     return f"{labels.get(p['change_type'], p['change_type'])}: {p['before']} → {p['after']}"
 
 
@@ -296,7 +362,89 @@ class GoogleAdsApiGateway:  # pragma: no cover - richiede credenziali e rete
         svc = self.client.get_service("GoogleAdsService")
         return list(svc.search(customer_id=customer_id, query=gaql))
 
+    def _ad_group(self, customer_id: str, change: dict) -> list:
+        cid = int(change["campaign_id"])
+        if change.get("ad_group_id"):
+            where = f"ad_group.id = {int(change['ad_group_id'])}"
+        else:
+            name = str(change.get("ad_group", "")).replace("\\", "\\\\").replace("'", "\\'")
+            where = f"ad_group.name = '{name}'"
+        return self._query(customer_id, (
+            "SELECT ad_group.resource_name, ad_group.status FROM ad_group "
+            f"WHERE campaign.id = {cid} AND {where} AND ad_group.status != 'REMOVED'"))
+
+    def _current_create(self, customer_id: str, change: dict) -> dict:
+        cid = int(change["campaign_id"])
+        if change["type"] == "negative_keyword":
+            neg = self._query(customer_id, (
+                "SELECT campaign_criterion.keyword.text FROM campaign_criterion "
+                f"WHERE campaign.id = {cid} AND campaign_criterion.negative = TRUE "
+                "AND campaign_criterion.type = 'KEYWORD'"))
+            kws = self._query(customer_id, (
+                "SELECT ad_group_criterion.keyword.text FROM keyword_view "
+                f"WHERE campaign.id = {cid} AND ad_group_criterion.status = 'ENABLED' "
+                "AND ad_group_criterion.negative = FALSE"))
+            negatives = [r.campaign_criterion.keyword.text for r in neg]
+            return {"value": f"{len(negatives)} negative già nella campagna",
+                    "negatives": negatives,
+                    "active_keywords": [r.ad_group_criterion.keyword.text for r in kws]}
+        groups = self._ad_group(customer_id, change)
+        if len(groups) != 1:
+            return {"value": "gruppo non trovato", "ad_group_found": False}
+        ads = self._query(customer_id, (
+            "SELECT ad_group_ad.ad.id FROM ad_group_ad "
+            f"WHERE ad_group.resource_name = '{groups[0].ad_group.resource_name}' "
+            "AND ad_group_ad.ad.type = 'RESPONSIVE_SEARCH_AD' "
+            "AND ad_group_ad.status != 'REMOVED'"))
+        return {"value": f"{len(ads)} annunci adattabili nel gruppo", "ad_group_found": True,
+                "rsa_count": len(ads)}
+
+    def _mutate_create(self, customer_id: str, change: dict, validate_only: bool) -> str:
+        cid = int(change["campaign_id"])
+        if change["type"] == "negative_keyword":
+            match = self.client.enums.KeywordMatchTypeEnum
+            ops = []
+            for k in change["keywords"]:
+                op = self.client.get_type("CampaignCriterionOperation")
+                op.create.campaign = self.client.get_service(
+                    "CampaignService").campaign_path(customer_id, cid)
+                op.create.negative = True
+                op.create.keyword.text = k["text"]
+                op.create.keyword.match_type = getattr(match, k.get("match", "phrase").upper())
+                ops.append(op)
+            req = self.client.get_type("MutateCampaignCriteriaRequest")
+            req.customer_id, req.validate_only = customer_id, validate_only
+            req.operations.extend(ops)
+            res = self.client.get_service("CampaignCriterionService").mutate_campaign_criteria(
+                request=req)
+            return "prova a vuoto ok" if validate_only else f"{len(res.results)} negative"
+        groups = self._ad_group(customer_id, change)
+        if len(groups) != 1:
+            raise Refused("Il gruppo di annunci non c'è in questa campagna.")
+        op = self.client.get_type("AdGroupAdOperation")
+        ad = op.create
+        ad.ad_group = groups[0].ad_group.resource_name
+        ad.status = self.client.enums.AdGroupAdStatusEnum.PAUSED  # sempre in pausa
+        for h in change["headlines"]:
+            asset = self.client.get_type("AdTextAsset")
+            asset.text = h
+            ad.ad.responsive_search_ad.headlines.append(asset)
+        for d in change["descriptions"]:
+            asset = self.client.get_type("AdTextAsset")
+            asset.text = d
+            ad.ad.responsive_search_ad.descriptions.append(asset)
+        ad.ad.responsive_search_ad.path1 = change.get("path1") or ""
+        ad.ad.responsive_search_ad.path2 = change.get("path2") or ""
+        ad.ad.final_urls.append(change["final_url"])
+        req = self.client.get_type("MutateAdGroupAdsRequest")
+        req.customer_id, req.validate_only = customer_id, validate_only
+        req.operations.append(op)
+        res = self.client.get_service("AdGroupAdService").mutate_ad_group_ads(request=req)
+        return "prova a vuoto ok" if validate_only else res.results[0].resource_name
+
     def current(self, customer_id: str, change: dict) -> dict:
+        if change["type"] in CREATES:
+            return self._current_create(customer_id, change)
         cid = int(change["campaign_id"])
         row = self._query(customer_id, (
             "SELECT campaign.status, campaign.bidding_strategy_type, campaign.bidding_strategy, "
@@ -315,6 +463,8 @@ class GoogleAdsApiGateway:  # pragma: no cover - richiede credenziali e rete
     def mutate(self, customer_id: str, change: dict, validate_only: bool) -> str:
         from google.api_core import protobuf_helpers
 
+        if change["type"] in CREATES:
+            return self._mutate_create(customer_id, change, validate_only)
         cid = int(change["campaign_id"])
         if change["type"] == "budget_daily":
             budget = self._query(customer_id, "SELECT campaign_budget.resource_name FROM "
